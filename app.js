@@ -1,4 +1,4 @@
-// app.js — Analista (app único). Login, Entrada de pareceres, Descontos (Panorama + Achados, Análise por unidade), Usuários.
+// app.js — Analista (app único). Login, Entrada de pareceres, Descontos (Painel Geral + Achados, Análise por unidade), Usuários.
 // Dados no Supabase (projeto Analista HUB SP). A chave abaixo é pública por desenho: quem protege os dados é a segurança por linha do banco.
 var SUPA_URL = 'https://fztodtncbdqwsasxskkm.supabase.co';
 var SUPA_KEY = 'sb_publishable_Hkc9vJoWy4OQ6Ys-oo2dtA_kHY5jCPU';
@@ -114,7 +114,7 @@ async function telaInicio() {
   var d = await carregarDados(); if (!d) { document.getElementById('ini').innerHTML = aviso(esc(S.msg), 'erro'); return; }
   var pend = d.apont.filter(function (a) { return decisaoDe(a) === 'pendente'; }).length, rev = d.pareceres.filter(function (p) { return !p.confere; }).length;
   document.getElementById('ini').innerHTML = '<div class="kpis"><div class="kpi"><b>' + d.pareceres.length + '</b><span>pareceres no sistema</span></div><div class="kpi"><b>' + pend + '</b><span>descontos ainda sem decisão</span></div><div class="kpi"><b>' + rev + '</b><span>pareceres para revisar (contas não fecharam)</span></div></div>' +
-    '<div class="cartao"><b>Por onde começar</b><ol><li><a href="#/entrada">Entrada de pareceres</a>: envie os PDFs baixados do SEI.</li><li><a href="#/descontos">Descontos</a>: veja o Panorama e os Achados, depois decida cada desconto em Análise por unidade.</li></ol></div>';
+    '<div class="cartao"><b>Por onde começar</b><ol><li><a href="#/entrada">Entrada de pareceres</a>: envie os PDFs baixados do SEI.</li><li><a href="#/descontos">Descontos</a>: veja o Painel Geral e os Achados, depois decida cada desconto em Análise por unidade.</li></ol></div>';
 }
 
 // ---------- Entrada de pareceres ----------
@@ -197,12 +197,12 @@ async function salvarItem(i) {
 
 // ---------- Descontos ----------
 async function telaDescontos() {
-  tela('<h2>Descontos</h2><p class="sub">Panorama geral, com os Achados, e a análise de cada desconto por unidade.</p><p class="carregando">Carregando…</p>');
+  tela('<h2>Descontos</h2><p class="sub">Painel Geral, com os Achados, e a análise de cada desconto por unidade.</p><p class="carregando">Carregando…</p>');
   var d = await carregarDados();
   if (!d) return tela('<h2>Descontos</h2>' + aviso(esc(S.msg), 'erro'));
   var anos = Array.from(new Set(d.pareceres.map(function (p) { return String(p.ano); }))).sort().reverse();
   if (anos.length && anos.indexOf(S.ano) < 0) S.ano = anos[0];
-  var h = '<h2>Descontos</h2><div class="linha" style="margin-bottom:10px"><div class="abas" style="margin:0"><button data-aba="panorama" class="' + (S.aba === 'panorama' ? 'ativa' : '') + '">Panorama</button><button data-aba="unidade" class="' + (S.aba === 'unidade' ? 'ativa' : '') + '">Análise por unidade</button></div>' +
+  var h = '<h2>Descontos</h2><div class="linha" style="margin-bottom:10px"><div class="abas" style="margin:0"><button data-aba="panorama" class="' + (S.aba === 'panorama' ? 'ativa' : '') + '">Painel Geral</button><button data-aba="unidade" class="' + (S.aba === 'unidade' ? 'ativa' : '') + '">Análise por unidade</button></div>' +
     (anos.length ? '<label style="margin:0">Ano <select id="f_ano">' + anos.map(function (a) { return '<option' + (a === S.ano ? ' selected' : '') + '>' + esc(a) + '</option>'; }).join('') + '</select></label>' : '') + '</div><div id="corpo"></div>';
   tela(h);
   document.querySelectorAll('[data-aba]').forEach(function (b) { b.onclick = function () { S.aba = b.dataset.aba; telaDescontos(); }; });
