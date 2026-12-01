@@ -1,0 +1,34 @@
+// Teste de tela: sobe o app com um banco de mentira, envia os 6 PDFs reais e decide descontos.
+const { chromium } = require('playwright'); const http = require('http'), fs = require('fs'), path = require('path');
+const raiz = path.join(__dirname, '..'), pdfDir = process.argv[2], pj = '/tmp/pj/node_modules/pdfjs-dist/build/';
+const srv = http.createServer((q, r) => { let f = path.join(raiz, q.url.split('?')[0] === '/' ? 'index.html' : q.url.split('?')[0]); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': f.endsWith('.js') ? 'text/javascript' : f.endsWith('.css') ? 'text/css' : 'text/html' }); r.end(fs.readFileSync(f)); });
+let falhas = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FALHA ') + m); if (!c) falhas++; };
+(async () => {
+  await new Promise(r => srv.listen(0, r)); const url = 'http://localhost:' + srv.address().port + '/';
+  const br = await chromium.launch(), pg = await br.newPage(); const erros = []; pg.on('pageerror', e => erros.push(String(e))); pg.on('dialog', d => d.dismiss());
+  await pg.route('**/pdf.min.js', r => r.fulfill({ path: pj + 'pdf.min.js', contentType: 'text/javascript' }));
+  await pg.route('**/pdf.worker.min.js', r => r.fulfill({ path: pj + 'pdf.worker.min.js', contentType: 'text/javascript' }));
+  await pg.route('**/supabase.min.js', r => r.fulfill({ body: '', contentType: 'text/javascript' }));
+  await pg.addInitScript({ path: path.join(__dirname, 'fake_sb.js') });
+  await pg.goto(url + '#/entrada'); await pg.waitForSelector('#drop');
+  const pdfs = fs.readdirSync(pdfDir).filter(n => /Parecer_Tecnico_\d+\.pdf$/.test(n)).map(n => path.join(pdfDir, n));
+  await pg.setInputFiles('#arq', pdfs); await pg.waitForFunction(n => document.querySelectorAll('#fila .cartao').length === n && !document.body.innerText.includes('lendo…'), pdfs.length, { timeout: 60000 });
+  let txt = await pg.innerText('#fila');
+  ok((txt.match(/Conferido/g) || []).length === 5, '5 pareceres conferidos'); ok(/Revisar/.test(txt) && /UPA TORRÕES/.test(txt), 'Torrões marcado para revisar'); ok(/documento SEI 87121304, Parecer Técnico 143 no SEI/.test(txt), 'documento SEI com descrição');
+  await pg.click('#b_todos'); await pg.waitForFunction(() => document.querySelectorAll('#fila .e-ok').length >= 5, null, { timeout: 15000 });
+  ok(await pg.evaluate(() => window.__DB__.pareceres.length) === 5, 'salvou só os 5 conferidos (Torrões não entra sem liberar)');
+  await pg.check('[data-lib]'); await pg.click('[data-salvar]'); await pg.waitForFunction(() => window.__DB__.pareceres.length === 6, null, { timeout: 8000 }); ok(true, 'Torrões salvo após liberar');
+  await pg.evaluate(() => { location.hash = '#/descontos'; }); await pg.waitForSelector('.kpis');
+  txt = await pg.innerText('#tela'); ok(/6 pareceres em 2026|pareceres em 2026/.test(txt), 'panorama carregou');
+  await pg.click('[data-sub="achados"]'); txt = await pg.innerText('#corpo'); ok(/UPA TORRÕES/.test(txt) && /87121304/.test(txt) && /somam/.test(txt), 'Achados mostra a inconsistência com o documento SEI');
+  await pg.click('[data-aba="unidade"]'); await pg.waitForSelector('[data-ap]');
+  const c = pg.locator('[data-ap]').first(); await c.locator('input[value="parcial"]').check();
+  await c.locator('.b_sv').click(); ok(/justificativa/i.test(await c.locator('.msg').innerText()), 'exige justificativa');
+  await c.locator('.j_in').fill('Motivo teste'); await c.locator('.v_in').fill('999999,00'); await c.locator('.b_sv').click(); ok(/maior|igual/.test(await c.locator('.msg').innerText()), 'recusa valor parcial maior que o apontado');
+  await c.locator('.v_in').fill('100,00'); await c.locator('.b_sv').click(); await pg.waitForFunction(() => window.__DB__.analise_descontos.length === 1);
+  ok(await pg.evaluate(() => window.__DB__.analise_descontos[0].valor_acatado) === 100, 'decisão parcial salva com R$ 100,00');
+  ok(/Acatado em parte/.test(await pg.innerText('#corpo')), 'tela mostra "Acatado em parte"');
+  await pg.screenshot({ path: path.join(__dirname, 'tela_analise.png'), fullPage: true });
+  ok(erros.length === 0, 'sem erros de JavaScript ' + erros.join('|'));
+  await br.close(); srv.close(); console.log(falhas ? 'FALHOU ' + falhas : 'TUDO OK'); process.exit(falhas ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(2); });

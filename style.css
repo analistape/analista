@@ -1,0 +1,44 @@
+:root{--cor:#0b5c6b;--cor2:#0e7a8c;--fundo:#f4f6f8;--cartao:#fff;--borda:#d9dee3;--texto:#1c2630;--mudo:#5c6975;--ok:#146c43;--okbg:#d1e7dd;--erro:#b02a37;--errobg:#f8d7da;--aviso:#8a5a00;--avisobg:#fff3cd;--info:#0a58ca;--infobg:#dbe7fb}
+@media (prefers-color-scheme:dark){:root{--fundo:#12181d;--cartao:#1b232a;--borda:#33414c;--texto:#e6ecf0;--mudo:#9aa8b3;--cor:#3fb0c2;--cor2:#5cc3d3;--okbg:#17382a;--ok:#7fd3a6;--errobg:#40191e;--erro:#f1959f;--avisobg:#3d3010;--aviso:#f1cd73;--infobg:#17294a;--info:#8db4f5}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--fundo);color:var(--texto)}
+.carregando{padding:40px;text-align:center;color:var(--mudo)}
+.casca{display:flex;min-height:100vh}
+.menu{width:210px;background:var(--cor);color:#fff;padding:14px 10px;display:flex;flex-direction:column;gap:4px;flex-shrink:0}
+.menu h1{font-size:1.15rem;margin:0 8px 12px}
+.menu a{color:#fff;text-decoration:none;padding:9px 12px;border-radius:8px;opacity:.9;display:block}
+.menu a.ativo,.menu a:hover{background:rgba(255,255,255,.18);opacity:1}
+.menu .rodape{margin-top:auto;font-size:.78rem;opacity:.85;padding:8px}
+.menu button{background:transparent;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer;margin-top:6px;width:100%}
+.conteudo{flex:1;padding:18px 22px;min-width:0;max-width:1200px}
+h2{margin:0 0 4px;font-size:1.3rem}
+.sub{color:var(--mudo);margin:0 0 16px}
+.cartao{background:var(--cartao);border:1px solid var(--borda);border-radius:10px;padding:14px;margin-bottom:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.kpi{background:var(--cartao);border:1px solid var(--borda);border-radius:10px;padding:10px 12px}
+.kpi b{display:block;font-size:1.2rem}.kpi span{color:var(--mudo);font-size:.8rem}
+.abas{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.abas button{border:1px solid var(--borda);background:var(--cartao);color:var(--texto);padding:8px 14px;border-radius:20px;cursor:pointer;font:inherit}
+.abas button.ativa{background:var(--cor);color:#fff;border-color:var(--cor)}
+button.prim,button.sec{font:inherit;border-radius:8px;padding:8px 14px;cursor:pointer;border:1px solid var(--cor)}
+button.prim{background:var(--cor);color:#fff}button.sec{background:transparent;color:var(--cor)}
+button:disabled{opacity:.5;cursor:not-allowed}
+input,select,textarea{font:inherit;padding:8px;border:1px solid var(--borda);border-radius:8px;background:var(--cartao);color:var(--texto);max-width:100%}
+textarea{width:100%;min-height:60px}
+label{display:block;font-size:.85rem;color:var(--mudo);margin:8px 0 3px}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{border-bottom:1px solid var(--borda);padding:7px 8px;text-align:left;vertical-align:top}
+th{color:var(--mudo);font-weight:600;font-size:.78rem;text-transform:uppercase}
+td.n,th.n{text-align:right;white-space:nowrap}
+.etq{display:inline-block;padding:2px 9px;border-radius:12px;font-size:.75rem;font-weight:600}
+.e-ok{background:var(--okbg);color:var(--ok)}.e-erro{background:var(--errobg);color:var(--erro)}.e-av{background:var(--avisobg);color:var(--aviso)}.e-info{background:var(--infobg);color:var(--info)}
+.aviso{border-radius:8px;padding:10px 12px;margin:8px 0}
+.aviso.erro{background:var(--errobg);color:var(--erro)}.aviso.av{background:var(--avisobg);color:var(--aviso)}.aviso.ok{background:var(--okbg);color:var(--ok)}.aviso.info{background:var(--infobg);color:var(--info)}
+.login{max-width:380px;margin:8vh auto;padding:0 16px}
+.linha{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.drop{border:2px dashed var(--borda);border-radius:12px;padding:26px;text-align:center;color:var(--mudo);cursor:pointer}
+.drop.sobre{border-color:var(--cor);background:var(--infobg)}
+.mudo{color:var(--mudo)}.peq{font-size:.82rem}
+.opcoes label{display:inline-flex;gap:6px;align-items:center;margin:4px 14px 4px 0;color:var(--texto);font-size:.92rem}
+ul.probs{margin:6px 0 0;padding-left:18px}
+@media(max-width:760px){.casca{flex-direction:column}.menu{width:auto;flex-direction:row;flex-wrap:wrap;align-items:center}.menu h1{width:100%}.menu .rodape{margin:0;width:100%}.conteudo{padding:12px}}
