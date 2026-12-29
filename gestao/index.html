@@ -121,7 +121,6 @@
     <a href="#" data-aba="incoerentes" onclick="abrirAba('incoerentes'); return false;">Incoerentes</a>
     <a href="#" data-aba="registro" onclick="abrirAba('registro'); return false;">Registro de atividades</a>
     <a href="#" data-aba="leitura" onclick="abrirAba('leitura'); return false;">Leitura de documentos</a>
-    <a href="#" data-aba="relatos" onclick="abrirAba('relatos'); return false;">Mapa real</a>
     <a href="#" data-aba="banco" onclick="abrirAba('banco'); return false;">Banco de dados</a>
     <a href="#" data-aba="usuarios" onclick="abrirAba('usuarios'); return false;">Usuários e IA</a>
   </nav>
@@ -151,9 +150,9 @@ const NOMES_ACOES = {
   RODOU_CHECAGEM: 'Rodou checagem', REVISOU_PARECER: 'Revisou parecer', PERGUNTOU_AO_PROCESSO: 'Perguntou ao processo',
   PAROU_ACOMPANHAMENTO: 'Parou de acompanhar', REMOVEU_DOCUMENTO: 'Removeu documento', ARQUIVOU_REGISTRO: 'Arquivou registro antigo',
   CRIOU_ANOTACAO: 'Criou anotação', ENCAMINHOU_ACHADO: 'Encaminhou achado', RESPONDEU_ACHADO: 'Respondeu achado',
-  LEU_AVISO_RELATOS: 'Leu o aviso do mapa real', ADIOU_AVISO_RELATOS: 'Adiou o aviso do mapa real', REGISTROU_RELATO: 'Registrou um relato', ATUALIZOU_RELATO: 'Corrigiu um relato', EXCLUIU_RELATO: 'Excluiu um relato', GESTAO_VIU_ADESAO_RELATOS: 'Gestão: viu a adesão ao mapa real', GESTAO_VIU_LISTA_DE_RELATOS: 'Gestão: viu a lista de pessoas do mapa real', GESTAO_ABRIU_RELATOS_DE_PESSOA: 'Gestão: abriu as respostas de uma pessoa', CONFIRMOU_DADOS_RELATO: 'Confirmou nome e setor no mapa real',
+   CONFIRMOU_DADOS_RELATO: 'Confirmou nome e setor no mapa real',
   REABRIU_ACHADO: 'Reabriu achado incoerente', GUARDOU_PARECER: 'Guardou parecer da CTAI', REMOVEU_PARECER: 'Removeu parecer da CTAI', CRIOU_DESCONTO: 'Abriu processo de desconto', ATUALIZOU_DESCONTO: 'Atualizou processo de desconto',
-  GESTAO_SALVOU_CHAVE_IA: 'Gestão: salvou chave de IA', GESTAO_APAGOU_CHAVE_IA: 'Gestão: apagou chave de IA', GESTAO_VIU_RELATOS_DA_PESSOA: 'Gestão: abriu as respostas de uma pessoa',
+  GESTAO_SALVOU_CHAVE_IA: 'Gestão: salvou chave de IA', GESTAO_APAGOU_CHAVE_IA: 'Gestão: apagou chave de IA',
   'APP: FINALIZOU SEM REVISAO CONFIRMADA': 'Finalizou sem passar o texto pela revisão', 'APP: FINALIZOU COM REVISAO CONFIRMADA': 'Finalizou com o texto revisado',
   ACAO_RECUSADA: 'Ação recusada', 'APP: ERRO_EXIBIDO': 'Erro mostrado ao usuário', 'APP: PEDIU_TEXTO': 'Pediu um texto (rascunho)', 'APP: RASCUNHO_PRONTO': 'Rascunho montado', GESTAO_VIU_PAINEL: 'Gestão: viu o painel', MARCOU_ACHADO_INCOERENTE: 'Marcou achado como incoerente', REABRIU_ACHADO: 'Reabriu achado', GESTAO_VIU_INCOERENCIAS: 'Gestão: viu os incoerentes', GESTAO_CADASTROU_CHAVE_IA: 'Gestão: cadastrou chave de IA', GESTAO_ALTEROU_CHAVE_IA: 'Gestão: alterou chave de IA', GESTAO_REMOVEU_CHAVE_IA: 'Gestão: removeu chave de IA', GESTAO_VIU_ESTATISTICAS: 'Gestão: viu estatísticas',
   GESTAO_VIU_TODOS_OS_ACHADOS: 'Gestão: viu todos os achados', GESTAO_VIU_REGISTRO_DE_ATIVIDADES: 'Gestão: viu o registro', GESTAO_VIU_DESEMPENHO_DA_LEITURA: 'Gestão: viu o desempenho da leitura',
@@ -247,7 +246,7 @@ async function sair() { await pRegistrar('SAIU', null, null, 'gestao'); await sb
 function abrirAba(aba) {
   abaAtual = aba;
   document.querySelectorAll('nav.abas a').forEach(a => a.classList.toggle('ativa', a.dataset.aba === aba));
-  ({ hoje: telaHoje, processos: telaProcessos, achados: telaAchados, registro: telaRegistro, leitura: telaLeitura, banco: telaBanco, usuarios: telaUsuarios, incoerentes: telaIncoerentes, relatos: telaRelatos })[aba]();
+  ({ hoje: telaHoje, processos: telaProcessos, achados: telaAchados, registro: telaRegistro, leitura: telaLeitura, banco: telaBanco, usuarios: telaUsuarios, incoerentes: telaIncoerentes })[aba]();
 }
 function recarregar() { painel = null; abrirAba(abaAtual); }
 
@@ -259,120 +258,6 @@ async function carregarPainel() {
   sel.innerHTML = '<option value="">Todas</option>' + res.gerencias.map(g => `<option ${g === atual ? 'selected' : ''}>${esc(g)}</option>`).join('');
   painel = res;
   return res;
-}
-
-// ==================== ABA MAPA REAL (andamento do "Conte como seu trabalho acontece") ====================
-// As respostas são identificadas: cada pessoa confirma nome e setor e o aviso que ela recebe diz que a gestão
-// vê quem respondeu e o que respondeu (uso: fluxo atual e gestão de riscos). Cada vez que alguém abre as
-// respostas de uma pessoa, o registro de atividades anota quem abriu e de quem, sem o conteúdo.
-let _relPessoas = [], _relFiltro = { ger: '', sit: '', q: '' };
-const SIT_ROT = { concluiu: 'Concluiu', andamento: 'Em andamento', nao_comecou: 'Não começou' };
-const SIT_COR = { concluiu: 'etq verde', andamento: 'etq amarelo', nao_comecou: 'etq vermelho' };
-
-async function telaRelatos() {
-  const c = $('conteudo');
-  c.innerHTML = carregando('Contando o andamento...');
-  const [r, pe] = await Promise.all([api('adm/relatos-resumo'), api('adm/relatos-pessoas')]);
-  if (!r.ok) { c.innerHTML = `<div class="erro">${esc(r.erro || 'Não foi possível carregar.')}</div>`; return; }
-  _relPessoas = (pe && pe.ok) ? pe.pessoas : [];
-  const t = r.total, N = r.perguntas || 5;
-  const pct = (a, b) => b ? Math.round(a * 100 / b) + '%' : '0%';
-  const cartao = (rotulo, v, cor) => `<div class="num" style="border-left-color:${cor || '#5c636a'};"><b>${v}</b><span>${esc(rotulo)}</span></div>`;
-  const pilha = x => {
-    const tot = x.pessoas || 1, w = n => (n * 100 / tot).toFixed(1) + '%';
-    return `<div class="pilha" title="${x.concluiram} concluíram · ${x.comecaram} em andamento · ${x.nao_comecaram} ainda não começaram">
-      <i class="p-ok" style="width:${w(x.concluiram)}"></i><i class="p-and" style="width:${w(x.comecaram)}"></i><i class="p-nao" style="width:${w(x.nao_comecaram)}"></i></div>`;
-  };
-  const legenda = '<div class="legenda-pilha"><span><i class="p-ok"></i> concluíram</span><span><i class="p-and"></i> em andamento</span><span><i class="p-nao"></i> ainda não começaram</span></div>';
-  let prazoTxt = '';
-  if (r.prazo && /^\d{4}-\d{2}-\d{2}$/.test(r.prazo)) {
-    const [yy, mm, dd] = r.prazo.split('-').map(Number), fim = new Date(yy, mm - 1, dd), hoje = new Date(); hoje.setHours(0, 0, 0, 0);
-    const dias = Math.round((fim - hoje) / 86400000);
-    prazoTxt = `Prazo: ${String(dd).padStart(2, '0')}/${String(mm).padStart(2, '0')}/${yy} · ` + (dias < 0 ? 'vencido' : dias === 0 ? 'último dia' : dias === 1 ? 'falta 1 dia' : 'faltam ' + dias + ' dias');
-  }
-  const ROT = ['O que faz', 'De quem recebe e para quem segue', 'O que costuma travar', 'Em que se baseia', 'Onde guarda as provas'];
-  const linhaPerg = (nome, v) => `<div class="perg"><span class="perg-nome">${esc(nome)}</span><div class="barra"><div style="width:${t.pessoas ? Math.round(v * 100 / t.pessoas) : 0}%; background:#198754;"></div></div><span class="perg-n">${v} de ${t.pessoas}</span></div>`;
-  const porPerg = linhaPerg('Confirmaram nome e setor', t.confirmaram) + (t.por_pergunta || []).map((v, i) => linhaPerg(ROT[i] || 'Pergunta ' + (i + 1), v)).join('');
-  const filhos = r.gerencias.map(x => `<div class="arv-no arv-clique" onclick="filtrarRelatosGerencia('${esc(x.gerencia).replace(/'/g, '')}')" title="Ver as pessoas desta gerência">
-      <div class="arv-nome">${esc(x.gerencia)}</div>${pilha(x)}
-      <div class="arv-sub"><b>${x.concluiram}</b> de ${x.pessoas} concluíram (${pct(x.concluiram, x.pessoas)}) · ${x.comecaram} em andamento · ${x.nao_comecaram} sem começar</div></div>`).join('');
-  const gers = [...new Set(_relPessoas.map(x => x.gerencia).filter(Boolean))].sort();
-  c.innerHTML = `<div class="bloco"><h2><i class="ti ti-route"></i> Mapa real: andamento <small>${esc(prazoTxt)}</small></h2>
-    <div style="font-size:.8rem; color:var(--mudo); margin-bottom:10px;">Concluiu = confirmou nome e setor e respondeu às ${N} perguntas de sempre. As respostas são identificadas, e as pessoas foram avisadas disso.</div>
-    <div class="grade">
-      ${cartao('Pessoas com acesso', t.pessoas)}
-      ${cartao('Concluíram', t.concluiram + ' (' + pct(t.concluiram, t.pessoas) + ')', '#198754')}
-      ${cartao('Em andamento', t.comecaram, '#d97706')}
-      ${cartao('Ainda não começaram', t.nao_comecaram, '#8e1628')}
-      ${cartao('Confirmaram nome e setor', t.confirmaram + ' (' + pct(t.confirmaram, t.pessoas) + ')', '#0b509e')}
-    </div>
-    <div style="margin-top:14px;">${pilha(t)}${legenda}</div></div>
-  <div class="bloco"><h2><i class="ti ti-sitemap"></i> Por gerência <small>clique numa gerência para ver as pessoas</small></h2>
-    <div class="arv"><div class="arv-raiz"><div class="arv-nome">Diretoria</div>${pilha(t)}<div class="arv-sub"><b>${t.concluiram}</b> de ${t.pessoas} concluíram (${pct(t.concluiram, t.pessoas)})</div></div>
-      <div class="arv-filhos">${filhos || '<div class="vazio">Nenhum usuário ativo.</div>'}</div></div></div>
-  <div class="bloco"><h2><i class="ti ti-list-check"></i> Por etapa <small>onde as pessoas mais respondem e onde mais param</small></h2>${porPerg}</div>
-  <div class="bloco" id="rel-pessoas"><h2><i class="ti ti-users"></i> Pessoas <small>quem fez o quê</small></h2>
-    <div class="filtros">
-      <div><label>Gerência</label><select id="rf-ger" onchange="_relFiltro.ger=this.value; desenharPessoasRelatos()"><option value="">Todas</option>${gers.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join('')}</select></div>
-      <div><label>Situação</label><select id="rf-sit" onchange="_relFiltro.sit=this.value; desenharPessoasRelatos()"><option value="">Todas</option><option value="concluiu">Concluiu</option><option value="andamento">Em andamento</option><option value="nao_comecou">Não começou</option></select></div>
-      <div><label>Buscar</label><input id="rf-q" placeholder="nome, e-mail ou setor" oninput="_relFiltro.q=this.value; desenharPessoasRelatos()"></div>
-      <div style="min-width:0;"><button class="btn" onclick="baixarPessoasRelatos()"><i class="ti ti-download"></i> Baixar lista (CSV)</button></div>
-    </div>
-    <div id="rel-pessoas-tabela"></div></div>`;
-  _relFiltro = { ger: '', sit: '', q: '' };
-  desenharPessoasRelatos();
-}
-
-function _relPessoasFiltradas() {
-  const f = _relFiltro, q = (f.q || '').toLowerCase().trim();
-  return _relPessoas.filter(x => (!f.ger || x.gerencia === f.ger) && (!f.sit || x.situacao === f.sit)
-    && (!q || [x.nome, x.email, x.gerencia, x.nome_confirmado, x.setor_confirmado].join(' ').toLowerCase().includes(q)));
-}
-function desenharPessoasRelatos() {
-  const el = $('rel-pessoas-tabela'); if (!el) return;
-  const lista = _relPessoasFiltradas();
-  if (!lista.length) { el.innerHTML = '<div class="vazio">Nenhuma pessoa com este filtro.</div>'; return; }
-  const dt = v => v ? new Date(v).toLocaleDateString('pt-BR') : '—';
-  el.innerHTML = `<div class="rolagem"><table class="tabela"><tr><th>Pessoa</th><th>Gerência (cadastro)</th><th>Nome e setor confirmados</th><th>Situação</th><th>Perguntas</th><th>Última resposta</th><th></th></tr>` +
-    lista.map(x => {
-      const dif = x.setor_confirmado && x.gerencia && x.setor_confirmado.trim().toLowerCase() !== x.gerencia.trim().toLowerCase();
-      const conf = x.nome_confirmado ? `${esc(x.nome_confirmado)} · ${esc(x.setor_confirmado)}${x.funcao ? ' · ' + esc(x.funcao) : ''}${dif ? ' <span class="etq amarelo" title="O setor confirmado é diferente do cadastro">difere do cadastro</span>' : ''}` : '<span style="color:var(--mudo);">ainda não confirmou</span>';
-      return `<tr><td><b>${esc(x.nome)}</b><div style="color:var(--mudo); font-size:.74rem;">${esc(x.email)}</div></td><td>${esc(x.gerencia)}</td><td>${conf}</td>
-        <td><span class="${SIT_COR[x.situacao]}">${SIT_ROT[x.situacao]}</span></td><td>${x.perguntas_respondidas} de ${_relPerguntas()}</td><td>${dt(x.ultima)}</td>
-        <td>${x.relatos ? `<button class="btn" onclick="abrirRespostasPessoa('${esc(x.email)}')"><i class="ti ti-eye"></i> Ver respostas</button>` : ''}</td></tr>`;
-    }).join('') + '</table></div>';
-}
-function _relPerguntas() { return 5; }
-function filtrarRelatosGerencia(g) {
-  _relFiltro.ger = g; const s = $('rf-ger'); if (s) s.value = g;
-  desenharPessoasRelatos(); $('rel-pessoas').scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-function baixarPessoasRelatos() {
-  const lista = _relPessoasFiltradas();
-  const cel = v => '"' + String(v === null || v === undefined ? '' : v).replace(/"/g, '""') + '"';
-  const linhas = [['Nome (cadastro)', 'E-mail', 'Gerência (cadastro)', 'Nome confirmado', 'Setor confirmado', 'Função', 'Situação', 'Perguntas respondidas', 'Registros', 'Última resposta']]
-    .concat(lista.map(x => [x.nome, x.email, x.gerencia, x.nome_confirmado, x.setor_confirmado, x.funcao, SIT_ROT[x.situacao], x.perguntas_respondidas, x.relatos, x.ultima ? new Date(x.ultima).toLocaleDateString('pt-BR') : '']));
-  const csv = '﻿' + linhas.map(l => l.map(cel).join(';')).join('\r\n');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'mapa-real-pessoas.csv';
-  document.body.appendChild(a); a.click(); a.remove();
-}
-async function abrirRespostasPessoa(email) {
-  const c = $('conteudo');
-  c.innerHTML = carregando('Abrindo as respostas...');
-  const r = await api('adm/relatos-da-pessoa', { pessoa_email: email });
-  if (!r.ok) { c.innerHTML = `<div class="erro">${esc(r.erro || 'Não foi possível abrir.')}</div><p style="margin-top:12px;"><button class="btn" onclick="telaRelatos()">Voltar</button></p>`; return; }
-  const p = r.pessoa, dt = v => v ? new Date(v).toLocaleString('pt-BR') : '';
-  const tipo = { fixo: 'Pergunta de sempre', rotativo: 'Pergunta da semana', problema: 'Algo que travou' };
-  c.innerHTML = `<p style="margin-bottom:12px;"><button class="btn" onclick="telaRelatos()"><i class="ti ti-arrow-left"></i> Voltar</button></p>
-    <div class="bloco"><h2><i class="ti ti-user"></i> ${esc(p.nome)} <small>${esc(p.email)}</small></h2>
-      <div style="font-size:.84rem; line-height:1.7;">Gerência no cadastro: <b>${esc(p.gerencia || '—')}</b><br>
-      Confirmado pela pessoa: <b>${p.nome_confirmado ? esc(p.nome_confirmado) + ' · ' + esc(p.setor_confirmado) + (p.funcao ? ' · ' + esc(p.funcao) : '') : 'ainda não confirmou'}</b></div>
-      <div style="font-size:.74rem; color:var(--mudo); margin-top:8px;">Esta abertura ficou registrada no registro de atividades (quem abriu e de quem), sem o conteúdo.</div></div>
-    ${r.relatos.length ? r.relatos.map(x => `<div class="bloco"><div style="font-size:.74rem; color:var(--mudo); margin-bottom:3px;">${esc(tipo[x.tipo] || x.tipo)} · ${esc(dt(x.atualizado_em))}${x.atividade ? ' · ' + esc(x.atividade) : ''}</div>
-      <div style="font-weight:600; font-size:.88rem; margin-bottom:6px;">${esc(x.pergunta)}</div>
-      <div style="white-space:pre-wrap; line-height:1.55; font-size:.88rem;">${esc(x.texto)}</div>
-      ${x.anexo_nome ? `<div style="margin-top:8px; font-size:.78rem; color:var(--mudo);"><i class="ti ti-paperclip"></i> Anexo: ${esc(x.anexo_nome)}</div>` : ''}</div>`).join('') : '<div class="vazio">Esta pessoa ainda não registrou nada.</div>'}`;
 }
 
 // ==================== ABA HOJE (blocos que o gestor escolhe e ordena) ====================

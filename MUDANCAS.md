@@ -5,7 +5,7 @@
 Situação: pronto no ramo `clone-supabase`, testado com um banco de teste. Ainda não publicado, e as tabelas ainda não foram criadas no Supabase.
 
 ### O que continua igual
-As telas e as regras são as mesmas: caixas, checagem, perguntas ao processo, revisão final, encaminhar, mensageiro, Meu trabalho, Descontos, Pareceres CTAI e Administração. Nenhum dado antigo foi trazido.
+As telas e as regras são as mesmas: caixas, checagem, perguntas ao processo, revisão final, encaminhar, mensageiro, Descontos, Pareceres CTAI e Administração. Nenhum dado antigo foi trazido.
 
 ### O que mudou por baixo
 - O servidor do Google (Code.gs) foi trocado pela pasta `ponte/`, que lê e grava no Supabase e responde às telas no formato de antes.
@@ -20,7 +20,7 @@ As telas e as regras são as mesmas: caixas, checagem, perguntas ao processo, re
 - Voltou o botão "Devolver" no processo recebido (a função existia, mas nenhum botão a chamava).
 - Os cartões mostram o nome das pessoas, e não o e-mail.
 - No celular, o menu fica recolhido e abre por um botão.
-- "Meu trabalho" ficou sem prazo, porque o antigo (27/10/2026) já passou.
+- Saiu a tela "Meu trabalho" e, com ela, a aba "Mapa real" da Administração (pedido de Cleuton Vieira, 29/12/2026).
 - Descontos: filtros por OSS, unidade, tipo, trimestre e natureza; detalhamento ao clicar; relatório em PDF.
 
 ### Defeitos herdados que foram corrigidos

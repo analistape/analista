@@ -1,4 +1,4 @@
-// ponte/processos.js — rotas da bancada do Analista: processos, documentos, checagens, perguntas, notas, mensageiro, "Meu trabalho".
+// ponte/processos.js — rotas da bancada do Analista: processos, documentos, checagens, perguntas, notas, mensageiro.
 const ANDAMENTO = ['Em Análise', 'Aguardando Revisão Final', 'Pronto para Assinar no SEI'];
 const ENTRADA = 'Aguardando Revisão Inicial', CONCLUIDO = 'Concluído';
 const HORAS_URGENCIA = 24, TIPOS_URGENTES = ['apostilamento', 'rescisao', 'distrato'], HORAS_SEM_MOVIMENTO = 168, DIAS_AVISO_PRAZO = 5;
@@ -33,17 +33,6 @@ const rConsultaAchado = q => Object.assign({}, q, { de_usuario: pEmail(q.de_usua
 const rIncoerente = x => Object.assign({}, x, { marcado_por_nome: pNome(x.marcado_por), reaberto_por_nome: pNome(x.reaberto_por), situacao: x.reaberto_em ? 'REABERTO' : 'INCOERENTE' });
 // Conversa: 'dm:<código da pessoa>' ou 'grupo:<código do setor>'
 function rConversa(id) { const m = /^(dm|grupo):(.+)$/.exec(String(id || '')); if (!m) throw new Error('Conversa não encontrada.'); return m[1] === 'dm' ? { pessoa: m[2] } : { setor: Number(m[2]) }; }
-
-// Troca dados pessoais por marcadores antes de guardar um relato.
-function rMascarar(texto) {
-  let n = 0; const troca = (s, re, marca) => s.replace(re, () => { n++; return marca; });
-  let t = pTexto(texto);
-  t = troca(t, /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, '[e-mail]');
-  t = troca(t, /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g, '[CPF]');
-  t = troca(t, /\b(?:RG|identidade)\s*(?:n[º°o.]*)?\s*:?\s*[\d.\-]{5,14}/gi, '[RG]');
-  t = troca(t, /(?:\+55\s*)?\(?\b\d{2}\)?\s*9?\d{4}[-\s]\d{4}\b/g, '[telefone]');
-  return { texto: t, trocas: n };
-}
 
 Object.assign(ROTAS, {
   // ---------- Processos ----------
@@ -153,34 +142,6 @@ Object.assign(ROTAS, {
     return { mensagens: ms.map(m => ({ id: m.id, de_usuario: pEmail(m.de_usuario), de_nome: pNome(m.de_usuario), texto: m.texto, enviado_em: m.em })) };
   },
   'mensagens/enviar': async b => { const c = rConversa(b.conversa_id); pOk(await sb.from('mensagens').insert({ para_usuario: c.pessoa || null, setor_id: c.setor || null, texto: pTexto(b.texto).slice(0, 4000) })); return {}; },
-
-  // ---------- "Meu trabalho" ----------
-  'avisos/estado': async () => {
-    const eu = SESSAO.eu, [p, a, n, s] = await Promise.all([
-      sb.from('relatos_perfil').select('nome,setor,funcao').eq('usuario_id', eu.id).maybeSingle(), sb.from('avisos_leitura').select('lido_em,adiamentos').eq('usuario_id', eu.id).maybeSingle(),
-      sb.from('relatos').select('id', { count: 'exact', head: true }).eq('usuario_id', eu.id), sb.from('setores').select('sigla').order('sigla')]);
-    const perfil = pOk(p), aviso = pOk(a);
-    return { confirmado: !!perfil, perfil, cadastro: { nome: eu.nome, setor: eu.gerencia }, setores: pOk(s).map(x => x.sigla), prazo: '', lido: !!(aviso && aviso.lido_em), mostrar: false, adiamentos: aviso ? aviso.adiamentos : 0, qtd_relatos: n.count || 0 };
-  },
-  'avisos/marcar': async b => {
-    const id = SESSAO.eu.id, a = pOk(await sb.from('avisos_leitura').select('adiamentos,lido_em').eq('usuario_id', id).maybeSingle()) || { adiamentos: 0, lido_em: null }, agora = new Date().toISOString();
-    pOk(await sb.from('avisos_leitura').upsert({ usuario_id: id, lido_em: b.situacao === 'lido' ? agora : a.lido_em, adiamentos: a.adiamentos + (b.situacao === 'lido' ? 0 : 1), atualizado_em: agora }).select('usuario_id'));
-    return {};
-  },
-  'relatos/listar': async () => ({ relatos: pOk(await sb.from('relatos').select('id,tipo,pergunta_id,pergunta,atividade,texto,anexo_nome,atualizado_em').eq('usuario_id', SESSAO.eu.id).order('atualizado_em', { ascending: false })).map(r => Object.assign(r, { atividade: pVazio(r.atividade), anexo_nome: pVazio(r.anexo_nome) })) }),
-  'relatos/confirmar': async b => { pOk(await sb.from('relatos_perfil').upsert({ usuario_id: SESSAO.eu.id, nome: pTexto(b.nome).trim(), setor: pTexto(b.setor).trim(), funcao: pTexto(b.funcao).trim() || null, confirmado_em: new Date().toISOString() }).select('usuario_id')); return {}; },
-  'relatos/salvar': async b => {
-    const t = rMascarar(b.texto), x = b.anexo_texto ? rMascarar(b.anexo_texto) : null, eu = SESSAO.eu.id;
-    if (t.texto.trim().length < 5) throw new Error('Escreva um pouco mais para que o relato possa ser aproveitado.');
-    const d = { tipo: b.tipo, pergunta_id: b.pergunta_id, pergunta: b.pergunta, atividade: pTexto(b.atividade) || null, texto: t.texto.trim(), atualizado_em: new Date().toISOString() };
-    if (b.anexo_nome) { d.anexo_nome = pTexto(b.anexo_nome); d.anexo_texto = x && x.texto; }
-    const contar = async () => (await sb.from('relatos').select('id', { count: 'exact', head: true }).eq('usuario_id', eu)).count || 0, antes = await contar();
-    let id = b.id;
-    if (!id && b.tipo === 'fixo') { const ja = pOk(await sb.from('relatos').select('id').eq('usuario_id', eu).eq('tipo', 'fixo').eq('pergunta_id', b.pergunta_id).maybeSingle()); id = ja && ja.id; }
-    if (id) pMudou(await sb.from('relatos').update(d).eq('id', id).select('id'), 'Este registro não existe mais.'); else pOk(await sb.from('relatos').insert(d).select('id'));
-    return { total: await contar(), primeiro: !antes && !id, atualizado: !!id, dados_trocados: t.trocas + (x ? x.trocas : 0) };
-  },
-  'relatos/excluir': async b => { pMudou(await sb.from('relatos').delete().eq('id', b.id).select('id')); return {}; },
 
   // ---------- IA, medições e registro ----------
   'ia/minhas-chaves': async () => ({ chaves: pOk(await sb.rpc('minhas_chaves_ia')).map(c => Object.assign(c, { nome: SERVICOS_IA[c.servico] || c.servico, rotulo: pVazio(c.rotulo) })) }),

@@ -212,17 +212,6 @@ create or replace function public.marcar_mensagens_lidas(p_de uuid default null,
   update mensagens set lido_por = array_append(lido_por, auth.uid()), lida = true
   where eh_ativo() and de_usuario <> auth.uid() and not (auth.uid() = any(lido_por)) and ((p_de is not null and de_usuario = p_de and para_usuario = auth.uid()) or (p_setor is not null and setor_id = p_setor)) $$;
 
--- ---------- "Meu trabalho" ----------
-create table if not exists public.relatos_perfil (
-  usuario_id uuid primary key default auth.uid() references public.perfis(id), nome text not null, setor text not null, funcao text, confirmado_em timestamptz not null default now());
-create table if not exists public.relatos (
-  id bigint generated always as identity primary key, usuario_id uuid not null default auth.uid() references public.perfis(id),
-  tipo text not null check (tipo in ('fixo','rotativo','problema')), pergunta_id text, pergunta text, atividade text, texto text not null check (length(texto) between 5 and 6000),
-  anexo_nome text, anexo_texto text, criado_em timestamptz not null default now(), atualizado_em timestamptz not null default now());
-create unique index if not exists relatos_fixo on public.relatos (usuario_id, pergunta_id) where tipo = 'fixo';
-create table if not exists public.avisos_leitura (usuario_id uuid primary key default auth.uid() references public.perfis(id), lido_em timestamptz, adiamentos int not null default 0, atualizado_em timestamptz not null default now());
-comment on table public.relatos is 'Como cada pessoa conta que o próprio trabalho acontece. Identificado: a pessoa foi avisada de que a gestão vê.';
-
 -- ---------- Medição do tempo de leitura ----------
 create table if not exists public.medidas_leitura (
   id bigint generated always as identity primary key, usuario_id uuid not null default auth.uid() references public.perfis(id), data timestamptz not null default now(),
@@ -252,17 +241,11 @@ create or replace function public.remover_chave_ia(p_id bigint) returns void lan
 begin if not eh_admin() then raise exception 'Só o administrador mexe nas chaves de IA.'; end if; delete from chaves_ia where id = p_id; perform registrar('GESTAO_APAGOU_CHAVE_IA', null, null, 'gestao'); end $$;
 
 do $$ declare t text; begin
-  foreach t in array array['relatos_perfil','relatos','avisos_leitura','medidas_leitura','chaves_ia'] loop execute format('alter table public.%I enable row level security', t); end loop;
-  foreach t in array array['relatos_perfil','relatos','avisos_leitura'] loop
-    execute format('create policy meu on public.%I for all to authenticated using (usuario_id = auth.uid() and public.eh_ativo()) with check (usuario_id = auth.uid() and public.eh_ativo())', t);
-    execute format('create policy gestao on public.%I for select to authenticated using (public.eh_admin())', t); end loop;
+  foreach t in array array['medidas_leitura','chaves_ia'] loop execute format('alter table public.%I enable row level security', t); end loop;
 end $$;
 create policy med_ins on public.medidas_leitura for insert to authenticated with check (usuario_id = auth.uid() and public.eh_ativo());
 create policy med_ler on public.medidas_leitura for select to authenticated using (public.eh_admin());
 revoke all on public.chaves_ia from anon, authenticated;
-create or replace function public.t_relato() returns trigger language plpgsql security definer set search_path = public as $$
-begin perform registrar(case tg_op when 'INSERT' then 'REGISTROU_RELATO' when 'UPDATE' then 'ATUALIZOU_RELATO' else 'EXCLUIU_RELATO' end); return coalesce(new, old); end $$;
-create trigger relato_reg after insert or update or delete on public.relatos for each row execute function public.t_relato();
 create or replace function public.t_perfil() returns trigger language plpgsql security definer set search_path = public as $$
 begin
   if new.id = auth.uid() and old.perfil = 'admin' and (new.perfil <> 'admin' or not new.ativo) then raise exception 'Você não pode tirar o seu próprio acesso de administrador.'; end if;
@@ -291,7 +274,7 @@ end $$;
 do $$ declare f text; begin
   foreach f in array array['eh_ativo()','pode_mexer(bigint)','registrar_evento(text,bigint,text,text)','encaminhar_processo(bigint,uuid,text)','marcar_processo_lido(bigint)','responder_achado(bigint,text)','reabrir_achado(bigint)','marcar_mensagens_lidas(uuid,bigint)','minhas_chaves_ia()','listar_chaves_ia()','salvar_chave_ia(bigint,text,text,text,int,boolean)','remover_chave_ia(bigint)','tamanho_banco()'] loop
     execute 'revoke execute on function public.'||f||' from public, anon'; execute 'grant execute on function public.'||f||' to authenticated'; end loop;
-  foreach f in array array['t_processo()','t_processo_antes()','t_item_processo()','t_acompanhamento()','t_relato()','t_perfil()','t_parecer()','t_parecer_guardado()','t_desconto()'] loop execute 'revoke execute on function public.'||f||' from public, anon, authenticated'; end loop;
+  foreach f in array array['t_processo()','t_processo_antes()','t_item_processo()','t_acompanhamento()','t_perfil()','t_parecer()','t_parecer_guardado()','t_desconto()'] loop execute 'revoke execute on function public.'||f||' from public, anon, authenticated'; end loop;
 end $$;
 revoke all on all tables in schema public from anon;
 grant select on public.processos_resumo to authenticated;

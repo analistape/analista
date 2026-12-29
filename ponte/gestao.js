@@ -1,20 +1,11 @@
 // ponte/gestao.js — rotas da Administração (Gestão). A segurança está no banco: quem não é administrador não recebe estes dados.
-const MS_DIA = 86400000, PERGUNTAS_FIXAS = ['f1', 'f2', 'f3', 'f4', 'f5'];
+const MS_DIA = 86400000;
 const LIMITE_BANCO_BYTES = 500 * 1024 * 1024;   // espaço do plano gratuito do Supabase
 function gAdmin() { if (!SESSAO.eu || SESSAO.eu.perfil !== 'admin') throw new Error('Acesso restrito a administradores.'); }
 const gDias = d => Math.floor((Date.now() - new Date(d)) / MS_DIA);
 function gInicioDoDia() { const l = new Date(Date.now() - 3 * 3600000); return new Date(Date.UTC(l.getUTCFullYear(), l.getUTCMonth(), l.getUTCDate(), 3)); }   // Recife: sempre UTC-3
 const gConta = (lista, f) => lista.reduce((m, x) => { const k = f(x); m[k] = (m[k] || 0) + 1; return m; }, {});
 
-async function gSituacaoRelatos() {
-  const [perfis, relatos, pessoas] = await Promise.all([pTudo(() => sb.from('relatos_perfil').select('*').order('usuario_id')), pTudo(() => sb.from('relatos').select('usuario_id,tipo,pergunta_id,atualizado_em').order('id')), pCarregarPessoas()]);
-  return Object.values(pessoas).filter(p => p.ativo).map(p => {
-    const c = perfis.find(x => x.usuario_id === p.id), rs = relatos.filter(r => r.usuario_id === p.id), fixas = PERGUNTAS_FIXAS.map(id => rs.some(r => r.tipo === 'fixo' && r.pergunta_id === id)), n = fixas.filter(Boolean).length;
-    return { nome: p.nome, email: p.email, gerencia: p.gerencia, nome_confirmado: c ? c.nome : '', setor_confirmado: c ? c.setor : '', funcao: c ? pVazio(c.funcao) : '', fixas, perguntas_respondidas: n, relatos: rs.length,
-      situacao: c && n === PERGUNTAS_FIXAS.length ? 'concluiu' : c || rs.length ? 'andamento' : 'nao_comecou', ultima: rs.map(r => r.atualizado_em).sort().pop() || '' };
-  });
-}
-function gTotalRelatos(ps) { const n = f => ps.filter(f).length; return { pessoas: ps.length, concluiram: n(p => p.situacao === 'concluiu'), comecaram: n(p => p.situacao === 'andamento'), nao_comecaram: n(p => p.situacao === 'nao_comecou'), confirmaram: n(p => p.nome_confirmado), por_pergunta: PERGUNTAS_FIXAS.map((_, i) => n(p => p.fixas[i])) }; }
 function gTempos(ls) {
   const ms = ls.map(l => l.ms || 0).sort((a, b) => a - b), soma = ms.reduce((s, v) => s + v, 0), meio = Math.floor(ms.length / 2);
   return { n: ms.length, total_ms: soma, media_ms: ms.length ? Math.round(soma / ms.length) : 0, mediana_ms: !ms.length ? 0 : ms.length % 2 ? ms[meio] : Math.round((ms[meio - 1] + ms[meio]) / 2), maximo_ms: ms.length ? ms[ms.length - 1] : 0, falhas: ls.filter(l => l.resultado === 'falhou').length };
@@ -69,17 +60,6 @@ Object.assign(ROTAS, {
     return { dias, total_medicoes: ls.length, pessoas: new Set(ls.map(l => l.usuario_id)).size, por_etapa: { extracao: gTempos(ext), mascaramento: gTempos(de('mascaramento')), ia: gTempos(de('ia')) },
       ocr: { paginas_total: soma('paginas'), paginas_lidas_por_ocr: soma('paginas_ocr'), arquivos_com_ocr: ext.filter(l => l.paginas_ocr).length, ms_ocr: soma('ms_ocr'), paginas_sem_leitura: soma('paginas_sem_texto'), arquivos_com_pagina_sem_leitura: ext.filter(l => l.paginas_sem_texto).length },
       por_provedor: [...new Set(de('ia').map(l => l.provedor))].map(p => Object.assign({ provedor: SERVICOS_IA[p] || p || 'não informado' }, gTempos(de('ia').filter(l => l.provedor === p)))), mais_lentos: ls.slice().sort((x, y) => (y.ms || 0) - (x.ms || 0)).slice(0, 10).map(l => Object.assign({}, l, { usuario: pNome(l.usuario_id) })) };
-  },
-  'adm/relatos-resumo': async () => {
-    gAdmin(); const ps = await gSituacaoRelatos(); pRegistrar('GESTAO_VIU_ADESAO_RELATOS', null, null, 'gestao');
-    return { total: gTotalRelatos(ps), perguntas: PERGUNTAS_FIXAS.length, prazo: '', gerencias: [...new Set(ps.map(p => p.gerencia || 'Sem setor'))].sort().map(g => Object.assign({ gerencia: g }, gTotalRelatos(ps.filter(p => (p.gerencia || 'Sem setor') === g)))) };
-  },
-  'adm/relatos-pessoas': async () => { gAdmin(); return { pessoas: await gSituacaoRelatos() }; },
-  'adm/relatos-da-pessoa': async b => {
-    gAdmin(); const id = pId(b.pessoa_email), p = SESSAO.pessoas[id], c = pOk(await sb.from('relatos_perfil').select('*').eq('usuario_id', id).maybeSingle());
-    const relatos = pOk(await sb.from('relatos').select('*').eq('usuario_id', id).order('atualizado_em', { ascending: false }));
-    pRegistrar('GESTAO_VIU_RELATOS_DA_PESSOA', null, p.nome, 'gestao');
-    return { pessoa: { nome: p.nome, email: p.email, gerencia: p.gerencia, nome_confirmado: c ? c.nome : '', setor_confirmado: c ? c.setor : '', funcao: c ? pVazio(c.funcao) : '' }, relatos };
   },
   // ---------- Usuários: a pessoa pede o acesso na tela de entrada; aqui o administrador libera ----------
   'adm/usuarios-listar': async () => { gAdmin(); return { usuarios: Object.values(await pCarregarPessoas()).map(p => ({ id: p.id, nome: p.nome, login: p.email, gerencia: p.gerencia, perfil: p.perfil, ativo: p.ativo, apps: pApps(p).join(','), sou_eu: p.id === SESSAO.eu.id })).sort((x, y) => x.ativo - y.ativo || x.nome.localeCompare(y.nome)) }; },

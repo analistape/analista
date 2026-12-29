@@ -282,9 +282,6 @@ header h2 { font-size: 1.3rem; color: var(--text-dark); font-weight: 600; margin
 .prazo-selo.prazo-atencao { background:#fd7e14; color:#fff; }
 .prazo-selo.prazo-critico { background:#e03131; color:#fff; }
 .prazo-selo.prazo-ok { background:#2f9e44; color:#fff; }
-.prazo-pill { display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 12px; border-radius:16px; border:1px solid #f0d26b; background:#fff8db; color:#664d03; font-size:0.8rem; font-weight:600; cursor:pointer; }
-.prazo-pill.prazo-atencao { background:#fff1e0; border-color:#f5b36b; color:#8a4300; }
-.prazo-pill.prazo-critico { background:#ffe3e3; border-color:#f1a3a3; color:#9b1c1c; }
 .prazo-card { display:flex; align-items:center; gap:16px; padding:16px 20px; border-radius:8px; margin-bottom:14px; background:#fff8db; border:1px solid #f0d26b; }
 .prazo-card.prazo-atencao { background:#fff1e0; border-color:#f5b36b; }
 .prazo-card.prazo-critico { background:#ffe3e3; border-color:#f1a3a3; }
@@ -292,11 +289,9 @@ header h2 { font-size: 1.3rem; color: var(--text-dark); font-weight: 600; margin
 .prazo-num { flex-shrink:0; min-width:54px; height:54px; padding:0 8px; border-radius:12px; background:#fff; display:flex; align-items:center; justify-content:center; font-size:1.7rem; font-weight:800; color:#664d03; }
 .prazo-atencao .prazo-num { color:#8a4300; } .prazo-critico .prazo-num { color:#9b1c1c; } .prazo-ok .prazo-num { color:#2f9e44; }
 .prazo-tit { font-weight:700; font-size:0.95rem; color:#212529; }
-.prazo-sub { font-size:0.82rem; color:#495057; margin-top:2px; line-height:1.45; }
 .prazo-seg { display:flex; gap:4px; margin-top:10px; max-width:320px; }
 .prazo-seg span { flex:1; height:6px; border-radius:3px; background:rgba(0,0,0,0.12); }
 .prazo-seg span.feito { background:#2f9e44; }
-@media (max-width:640px) { .prazo-pill { font-size:0.72rem; padding:0 9px; } }
 
 
 /* v26.8 — fontes da checagem: linhas simples (sem botões), estado com anel girando, caixinha opcional da busca aberta */
