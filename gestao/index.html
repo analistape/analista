@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1a1d20">
+<title>Gestão</title>
+<link rel="icon" href="../icons/mascote-analista.png" type="image/png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
+<!--
+  SEI GESTÃO — painel administrativo do ecossistema SEI (SES-PE — DGMCG/GGPCG)
+  © 2026 Secretaria de Estado de Saúde de Pernambuco (SES-PE) — DGMCG/GGPCG.
+  Desenvolvido por Antonio Cleuton Eufrasio Vieira, Analista Administrativo - CTD, matrícula 18515045.
+  Direitos econômicos da SES-PE (Lei 9.609/98, art. 4º); paternidade preservada ao autor
+  (Lei 9.609/98, art. 2º, §1º; Lei 9.610/98, art. 24, I).
+  Usa o mesmo banco (Supabase) e a mesma sessão do Analista. Só entra quem tem perfil admin.
+-->
+<style>
+  :root { --grafite:#1a1d20; --grafite2:#2a2e33; --fundo:#f0f2f5; --texto:#212529; --mudo:#6c757d; --borda:#dee2e6;
+          --ambar:#d97706; --bordo:#8e1628; --bordo-claro:#f8d7da; --ok:#198754; }
+  * { box-sizing:border-box; margin:0; padding:0; font-family:'Segoe UI', system-ui, sans-serif; }
+  body { background:var(--fundo); color:var(--texto); }
+  .hidden { display:none !important; }
+  #login { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:var(--grafite); }
+  .login-box { background:#fff; padding:36px; border-radius:8px; width:100%; max-width:380px; box-shadow:0 10px 30px rgba(0,0,0,.5); }
+  h1.marca { font-size:2.1rem; font-weight:600; letter-spacing:.01em; line-height:1.1; text-align:center; margin-bottom:6px; } h1.marca::after { content:""; display:block; width:34px; height:2px; background:var(--ambar); margin:14px auto 0; border-radius:2px; opacity:.85; } h1.marca span { color:var(--ambar); }
+  .sub { text-align:center; color:var(--mudo); font-size:.8rem; margin-bottom:24px; }
+  label { display:block; font-size:.85rem; font-weight:500; color:#495057; margin:12px 0 5px; }
+  input, select { width:100%; padding:9px 10px; border:1px solid #ced4da; border-radius:6px; font-size:.9rem; outline:none; }
+  .btn { display:inline-flex; align-items:center; gap:6px; padding:8px 14px; border:none; border-radius:6px; cursor:pointer; font-size:.85rem; font-weight:500; background:#e9ecef; color:var(--texto); }
+  .btn:hover { background:#dee2e6; } .btn-escuro { background:#5c636a; color:#fff; } .btn-escuro:hover { background:#495057; }
+  .erro { background:var(--bordo-claro); color:var(--bordo); padding:10px; border-radius:6px; font-size:.85rem; margin-top:12px; }
+  header { background:var(--grafite); color:#f8f9fa; padding:12px 24px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  header h1 { font-size:1.3rem; font-weight:600; letter-spacing:.01em; } header h1 span { color:var(--ambar); }
+  header .dir { margin-left:auto; display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:.8rem; color:#adb5bd; }
+  header select { width:auto; padding:5px 8px; font-size:.8rem; background:var(--grafite2); color:#f8f9fa; border-color:#495057; }
+  nav.abas { background:#fff; border-bottom:1px solid var(--borda); padding:0 24px; display:flex; gap:4px; flex-wrap:wrap; }
+  nav.abas a { padding:12px 14px; font-size:.88rem; color:var(--mudo); text-decoration:none; border-bottom:3px solid transparent; }
+  nav.abas a.ativa { color:var(--texto); border-bottom-color:var(--ambar); font-weight:600; }
+  main { padding:24px; max-width:1400px; margin:0 auto; }
+  .grade { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:10px; margin-bottom:6px; }
+  .num { background:#fff; border:1px solid var(--borda); border-left:4px solid #5c636a; border-radius:8px; padding:14px 16px; }
+  .num b { display:block; font-size:1.6rem; line-height:1.1; } .num span { font-size:.76rem; color:var(--mudo); }
+  .bloco { background:#fff; border:1px solid var(--borda); border-radius:8px; padding:16px 18px; margin-bottom:16px; }
+  .bloco h2 { font-size:.95rem; margin-bottom:10px; display:flex; align-items:center; gap:8px; }
+  .bloco h2 small { font-weight:400; color:var(--mudo); font-size:.75rem; }
+  .tabela { width:100%; border-collapse:collapse; font-size:.82rem; } .rolagem { overflow-x:auto; }
+  .tabela th { text-align:left; background:#f8f9fa; color:#495057; font-weight:600; padding:7px 8px; border-bottom:1px solid var(--borda); white-space:nowrap; }
+  .tabela td { padding:7px 8px; border-bottom:1px solid #f1f3f5; vertical-align:top; }
+  .tabela td.n { text-align:center; } .zero { color:#ced4da; }
+  .vazio { color:var(--mudo); font-style:italic; font-size:.85rem; }
+  .etq { display:inline-block; padding:2px 8px; border-radius:10px; font-size:.72rem; font-weight:600; background:#e9ecef; color:#495057; }
+  .etq.vermelho { background:var(--bordo-claro); color:var(--bordo); } .etq.amarelo { background:#fff3cd; color:#664d03; } .etq.azul { background:#e7f5ff; color:#1864ab; }
+  .filtros { display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin-bottom:12px; }
+  .filtros > div { min-width:160px; } .filtros label { margin-top:0; }
+  .barra { height:14px; background:#e9ecef; border-radius:7px; overflow:hidden; } .barra div { height:100%; background:#5c636a; }
+  .barra div.alto { background:var(--bordo); }
+  .pilha { display:flex; height:14px; border-radius:7px; overflow:hidden; background:#e9ecef; } .pilha i { display:block; height:100%; }
+  .p-ok { background:#198754; } .p-and { background:#f0a030; } .p-nao { background:#ced4da; }
+  .legenda-pilha { display:flex; gap:16px; flex-wrap:wrap; margin-top:6px; font-size:.76rem; color:var(--mudo); } .legenda-pilha i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; }
+  .perg { display:grid; grid-template-columns:minmax(150px,260px) 1fr 80px; gap:10px; align-items:center; margin-bottom:8px; font-size:.82rem; } .perg-n { color:var(--mudo); font-size:.78rem; text-align:right; }
+  .arv-raiz, .arv-no { background:#fff; border:1px solid var(--borda); border-radius:8px; padding:12px 14px; }
+  .arv-raiz { max-width:420px; border-left:4px solid var(--ambar); margin-bottom:6px; }
+  .arv-nome { font-weight:700; font-size:.92rem; margin-bottom:8px; } .arv-nome small { font-weight:400; color:var(--mudo); }
+  .arv-sub { font-size:.78rem; color:var(--mudo); margin-top:7px; line-height:1.45; }
+  .arv-filhos { margin-left:22px; padding-left:22px; border-left:2px solid #ced4da; display:flex; flex-direction:column; gap:8px; padding-top:10px; padding-bottom:4px; }
+  .arv-no { position:relative; display:grid; grid-template-columns:minmax(140px,220px) 1fr minmax(200px,320px); gap:14px; align-items:center; padding:10px 14px; }
+  .arv-no .arv-nome { margin-bottom:0; } .arv-no .arv-sub { margin-top:0; }
+  .arv-no::before { content:''; position:absolute; left:-24px; top:50%; width:22px; border-top:2px solid #ced4da; }
+  .arv-oculto { grid-template-columns:minmax(140px,220px) 1fr; }
+  .arv-clique { cursor:pointer; } .arv-clique:hover { border-color:#adb5bd; background:#fbfbfc; }
+  .etq.verde { background:#d1e7dd; color:#0f5132; }
+  @media (max-width:640px) { .perg { grid-template-columns:1fr; gap:4px; } .perg-n { text-align:left; } .arv-filhos { margin-left:8px; padding-left:14px; } .arv-no, .arv-oculto { grid-template-columns:1fr; gap:6px; } .arv-no::before { left:-16px; width:14px; } }
+  .config-blocos { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; font-size:.8rem; }
+  .config-blocos .item { background:#fff; border:1px solid var(--borda); border-radius:6px; padding:4px 8px; display:flex; gap:6px; align-items:center; }
+  .config-blocos button { border:none; background:none; cursor:pointer; color:var(--mudo); padding:0 2px; }
+  .spinner { display:inline-block; width:14px; height:14px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:gira .75s linear infinite; vertical-align:middle; margin-right:6px; }
+  @keyframes gira { to { transform:rotate(360deg); } }
+  .janela-fundo { position:fixed; inset:0; background:rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center; z-index:50; padding:16px; }
+  .janela { background:#fff; border-radius:8px; padding:22px; width:100%; max-width:540px; max-height:90vh; overflow:auto; box-shadow:0 10px 30px rgba(0,0,0,.3); }
+  .janela h2 { font-size:1.05rem; margin-bottom:6px; }
+  .marcar { display:flex; align-items:center; gap:6px; font-weight:400; margin:6px 0; } .marcar input { width:auto; }
+  .ok-msg { background:#d1e7dd; color:#0f5132; padding:8px 12px; border-radius:6px; font-size:.84rem; margin-bottom:12px; }
+  .dica { font-size:.76rem; color:var(--mudo); margin-top:4px; }
+  footer { text-align:center; font-size:.72rem; color:#adb5bd; padding:20px; }
+  .p-ext { background:#5c636a; } .p-mas { background:#f0a030; } .p-iaa { background:#8e1628; }
+  /* Dentro do Analista (menu Administração): sem cabeçalho de navegação própria, sair, outros apps nem rodapé */
+  body.embutido #btn-ir-analista, body.embutido footer, body.embutido header .dir > button[onclick="sair()"], body.embutido header h1, body.embutido #login-volta { display:none !important; }
+  body.embutido header { padding:8px 16px; } body.embutido nav.abas { padding:0 16px; } body.embutido main { padding:16px; }
+</style>
+</head>
+<body>
+<div id="login">
+  <div class="login-box">
+    <h1 class="marca"><span>Gestão</span></h1>
+    <div class="sub">Painel da gestão — acesso restrito a administradores</div>
+    <label for="l-usuario">E-mail</label><input id="l-usuario" type="email" autocomplete="username">
+    <label for="l-senha">Senha</label><input id="l-senha" type="password" autocomplete="current-password" placeholder="••••••••" onkeydown="if(event.key==='Enter') entrar()">
+    <button class="btn btn-escuro" style="width:100%; justify-content:center; margin-top:18px; padding:11px;" onclick="entrar()"><i class="ti ti-login-2"></i> Entrar</button>
+    <div id="l-erro" class="erro hidden"></div>
+    <div id="login-volta" style="text-align:center; margin-top:16px; font-size:.78rem;"><a href="../" style="color:#495057;">Ir para o Analista</a></div>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <header>
+    <h1><span>Gestão</span></h1>
+    <div class="dir">
+      <label style="margin:0; color:#adb5bd;">Gerência</label>
+      <select id="f-gerencia" onchange="recarregar()"><option value="">Todas</option></select>
+      <button class="btn" onclick="recarregar()" title="Buscar os dados de novo"><i class="ti ti-refresh"></i> Atualizar</button>
+      <span id="quem"></span>
+      <a class="btn" id="btn-ir-analista" href="../" style="text-decoration:none;"><i class="ti ti-layout-sidebar"></i> Ir para o Analista</a>
+      <button class="btn" onclick="sair()"><i class="ti ti-logout"></i> Sair</button>
+    </div>
+  </header>
+  <nav class="abas">
+    <a href="#" data-aba="hoje" onclick="abrirAba('hoje'); return false;">Hoje</a>
+    <a href="#" data-aba="processos" onclick="abrirAba('processos'); return false;">Processos</a>
+    <a href="#" data-aba="achados" onclick="abrirAba('achados'); return false;">Achados</a>
+    <a href="#" data-aba="incoerentes" onclick="abrirAba('incoerentes'); return false;">Incoerentes</a>
+    <a href="#" data-aba="registro" onclick="abrirAba('registro'); return false;">Registro de atividades</a>
+    <a href="#" data-aba="leitura" onclick="abrirAba('leitura'); return false;">Leitura de documentos</a>
+    <a href="#" data-aba="relatos" onclick="abrirAba('relatos'); return false;">Mapa real</a>
+    <a href="#" data-aba="banco" onclick="abrirAba('banco'); return false;">Banco de dados</a>
+    <a href="#" data-aba="usuarios" onclick="abrirAba('usuarios'); return false;">Usuários e IA</a>
+  </nav>
+  <main id="conteudo"></main>
+  <footer>© 2026 SES-PE — DGMCG/GGPCG. Desenvolvido por <strong>Cleuton Vieira</strong>.<br><span id="rodape-versao"></span></footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="../ponte/nucleo.js"></script>
+<script src="../ponte/processos.js"></script>
+<script src="../ponte/gestao.js"></script>
+<script>
+// ============================================================
+// GESTÃO — lógica da página
+// ============================================================
+const VERSAO_GESTAO = 'v3.0';
+const VERSAO_GESTAO_DATA = '29/12/2026';
+
+let usuario = null, abaAtual = 'hoje', painel = null;
+
+// Nomes das ações do registro em linguagem simples
+const NOMES_ACOES = {
+  ENTROU: 'Entrou', SAIU: 'Saiu', LOGIN_RECUSADO: 'Login recusado', ABRIU_PROCESSO: 'Abriu processo',
+  CRIOU_PROCESSO: 'Importou processo', ENCAMINHOU_PROCESSO: 'Encaminhou processo', DEVOLVEU_PROCESSO: 'Devolveu processo',
+  FINALIZOU_PROCESSO: 'Finalizou processo', MUDOU_STATUS: 'Mudou status', REMOVEU_PROCESSO: 'Removeu processo',
+  IMPORTOU_DOCUMENTO: 'Importou documento', IMPORTOU_VERSAO_ASSINADA: 'Importou versão assinada',
+  RODOU_CHECAGEM: 'Rodou checagem', REVISOU_PARECER: 'Revisou parecer', PERGUNTOU_AO_PROCESSO: 'Perguntou ao processo',
+  PAROU_ACOMPANHAMENTO: 'Parou de acompanhar', REMOVEU_DOCUMENTO: 'Removeu documento', ARQUIVOU_REGISTRO: 'Arquivou registro antigo',
+  CRIOU_ANOTACAO: 'Criou anotação', ENCAMINHOU_ACHADO: 'Encaminhou achado', RESPONDEU_ACHADO: 'Respondeu achado',
+  LEU_AVISO_RELATOS: 'Leu o aviso do mapa real', ADIOU_AVISO_RELATOS: 'Adiou o aviso do mapa real', REGISTROU_RELATO: 'Registrou um relato', ATUALIZOU_RELATO: 'Corrigiu um relato', EXCLUIU_RELATO: 'Excluiu um relato', GESTAO_VIU_ADESAO_RELATOS: 'Gestão: viu a adesão ao mapa real', GESTAO_VIU_LISTA_DE_RELATOS: 'Gestão: viu a lista de pessoas do mapa real', GESTAO_ABRIU_RELATOS_DE_PESSOA: 'Gestão: abriu as respostas de uma pessoa', CONFIRMOU_DADOS_RELATO: 'Confirmou nome e setor no mapa real',
+  REABRIU_ACHADO: 'Reabriu achado incoerente', GUARDOU_PARECER: 'Guardou parecer da CTAI', REMOVEU_PARECER: 'Removeu parecer da CTAI', CRIOU_DESCONTO: 'Abriu processo de desconto', ATUALIZOU_DESCONTO: 'Atualizou processo de desconto',
+  GESTAO_SALVOU_CHAVE_IA: 'Gestão: salvou chave de IA', GESTAO_APAGOU_CHAVE_IA: 'Gestão: apagou chave de IA', GESTAO_VIU_RELATOS_DA_PESSOA: 'Gestão: abriu as respostas de uma pessoa',
+  ACAO_RECUSADA: 'Ação recusada', 'APP: ERRO_EXIBIDO': 'Erro mostrado ao usuário', 'APP: PEDIU_TEXTO': 'Pediu um texto (rascunho)', 'APP: RASCUNHO_PRONTO': 'Rascunho montado', GESTAO_VIU_PAINEL: 'Gestão: viu o painel', MARCOU_ACHADO_INCOERENTE: 'Marcou achado como incoerente', REABRIU_ACHADO: 'Reabriu achado', GESTAO_VIU_INCOERENCIAS: 'Gestão: viu os incoerentes', GESTAO_CADASTROU_CHAVE_IA: 'Gestão: cadastrou chave de IA', GESTAO_ALTEROU_CHAVE_IA: 'Gestão: alterou chave de IA', GESTAO_REMOVEU_CHAVE_IA: 'Gestão: removeu chave de IA', GESTAO_VIU_ESTATISTICAS: 'Gestão: viu estatísticas',
+  GESTAO_VIU_TODOS_OS_ACHADOS: 'Gestão: viu todos os achados', GESTAO_VIU_REGISTRO_DE_ATIVIDADES: 'Gestão: viu o registro', GESTAO_VIU_DESEMPENHO_DA_LEITURA: 'Gestão: viu o desempenho da leitura',
+  GESTAO_CRIOU_USUARIO: 'Gestão: criou usuário', GESTAO_ALTEROU_USUARIO: 'Gestão: alterou usuário',
+  GESTAO_REDEFINIU_SENHA: 'Gestão: redefiniu senha', GESTAO_DESBLOQUEOU_LOGIN: 'Gestão: desbloqueou login',
+  DOCS_ENVIOU_DOCUMENTO: 'Docs: enviou documento à base', DOCS_REMOVEU_DOCUMENTO: 'Docs: removeu documento da base', DOCS_BUSCOU: 'Docs: pesquisou na base', DOCS_VIU_UNIDADE: 'Docs: viu a linha do tempo de uma unidade', DOCS_CONTOU_PASTA: 'Docs: contou a pasta LEIS E DECRETOS', DOCS_VIU_VOLUME: 'Docs: viu o volume da base'
+};
+const nomeAcao = a => NOMES_ACOES[a] || String(a || '').replace(/_/g, ' ').toLowerCase();
+
+function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+const $ = id => document.getElementById(id);
+const dataHora = d => d ? new Date(d).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+const carregando = t => `<div class="vazio"><span class="spinner"></span>${esc(t || 'Carregando...')}</div>`;
+const n0 = v => v ? `<b>${v}</b>` : '<span class="zero">0</span>';
+
+// Pedido de dados. Quem responde é a pasta /ponte (Supabase).
+async function api(rota, corpo) {
+  const res = await pPedir(rota, corpo);
+  if (res.sessao_expirada) sessaoVencida();
+  return res;
+}
+
+function avisoLogin(msg) { const e = $('l-erro'); e.textContent = msg; e.classList.remove('hidden'); }
+function sessaoVencida() {
+  $('app').classList.add('hidden'); $('login').classList.remove('hidden');
+  avisoLogin('Sua sessão venceu. Entre de novo.');
+  if (usuario) $('l-usuario').value = usuario.email;
+}
+async function entrar() {
+  $('l-erro').classList.add('hidden');
+  const email = $('l-usuario').value.trim(), senha = $('l-senha').value;
+  if (!email || !senha) return avisoLogin('Preencha e-mail e senha.');
+  const r = await sb.auth.signInWithPassword({ email, password: senha });
+  if (r.error) return avisoLogin(/Invalid login/i.test(r.error.message) ? 'E-mail ou senha incorretos.' : pErro(r.error));
+  await abrirGestao(r.data.user);
+}
+// A sessão é a mesma do Analista: quem já entrou lá não digita a senha de novo.
+async function abrirGestao(conta) {
+  let r;
+  try { r = await pAbrirPerfil(conta); } catch (e) { return avisoLogin(pErro(e)); }
+  if (r.pendente || r.usuario.perfil !== 'admin') { SESSAO.eu = null; return avisoLogin('A Administração é só para administradores.'); }
+  usuario = r.usuario;
+  $('l-senha').value = ''; $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+  $('quem').textContent = usuario.nome;
+  $('rodape-versao').textContent = `Gestão ${VERSAO_GESTAO} · ${VERSAO_GESTAO_DATA}`;
+  abrirAba('hoje');
+}
+
+// ==================== AVISO DE VERSÃO NOVA ====================
+// Cada aparelho compara a versão que está rodando com a que está publicada. Se mudou, aparece
+// uma faixa com o botão Atualizar. Nada recarrega sozinho, para não perder o que você está escrevendo.
+let _ultimaChecagemVersao = 0;
+function _mostrarFaixaVersaoNova(rotulo) {
+  if (document.getElementById('faixa-versao-nova')) return;
+  const f = document.createElement('div');
+  f.id = 'faixa-versao-nova';
+  f.style.cssText = 'position:fixed; left:50%; transform:translateX(-50%); bottom:18px; z-index:2000; background:#1a1d20; color:#f8f9fa; padding:10px 14px; border-radius:8px; font-size:0.85rem; display:flex; gap:12px; align-items:center; flex-wrap:wrap; justify-content:center; box-shadow:0 6px 20px rgba(0,0,0,0.3); max-width:92vw;';
+  f.innerHTML = `<span>Há uma versão nova (${String(rotulo).replace(/</g, '&lt;')}). Salve o que estiver escrevendo e atualize.</span>
+    <button class="btn btn-sm" style="background:#d97706; color:#fff;" onclick="atualizarParaVersaoNova()">Atualizar</button>
+    <button class="btn btn-sm btn-secondary" onclick="document.getElementById('faixa-versao-nova').remove()">Depois</button>`;
+  document.body.appendChild(f);
+}
+async function atualizarParaVersaoNova() {
+  try { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.update())); } catch (e) { /* sem service worker */ }
+  try { const chaves = await caches.keys(); await Promise.all(chaves.map(k => caches.delete(k))); } catch (e) { /* sem cache */ }
+  location.reload();
+}
+function _iniciarVigiaDeVersao() {
+  setTimeout(() => verificarVersaoNova(true), 4000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verificarVersaoNova(); });
+  setInterval(() => verificarVersaoNova(), 15 * 60 * 1000);
+}
+
+async function verificarVersaoNova(forcar = false) {
+  if (!forcar && Date.now() - _ultimaChecagemVersao < 5 * 60 * 1000) return;
+  _ultimaChecagemVersao = Date.now();
+  try {
+    const r = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return;
+    const t = await r.text();
+    const v = t.match(/const VERSAO_GESTAO\s*=\s*'([^']+)'/), d = t.match(/const VERSAO_GESTAO_DATA\s*=\s*'([^']+)'/);
+    if (v && (v[1] !== VERSAO_GESTAO || (d && d[1] !== VERSAO_GESTAO_DATA))) _mostrarFaixaVersaoNova(v[1] + (d ? ' · ' + d[1] : ''));
+  } catch (e) { /* sem rede: tenta de novo mais tarde */ }
+}
+window.name = 'sei_gestao';
+if (/[?&]embutido=1/.test(location.search)) document.body.classList.add('embutido');
+window.addEventListener('load', async () => { _iniciarVigiaDeVersao(); const { data } = await sb.auth.getSession(); if (data.session) abrirGestao(data.session.user); });
+
+async function sair() { await pRegistrar('SAIU', null, null, 'gestao'); await sb.auth.signOut(); location.reload(); }
+
+function abrirAba(aba) {
+  abaAtual = aba;
+  document.querySelectorAll('nav.abas a').forEach(a => a.classList.toggle('ativa', a.dataset.aba === aba));
+  ({ hoje: telaHoje, processos: telaProcessos, achados: telaAchados, registro: telaRegistro, leitura: telaLeitura, banco: telaBanco, usuarios: telaUsuarios, incoerentes: telaIncoerentes, relatos: telaRelatos })[aba]();
+}
+function recarregar() { painel = null; abrirAba(abaAtual); }
+
+async function carregarPainel() {
+  if (painel) return painel;
+  const res = await api('adm/painel', { gerencia: $('f-gerencia').value, dias_parado: Number(localStorage.getItem('gestao_dias_parado')) || 7 });
+  if (!res.ok) throw new Error(res.erro || 'Não foi possível carregar o painel.');
+  const sel = $('f-gerencia'), atual = sel.value;
+  sel.innerHTML = '<option value="">Todas</option>' + res.gerencias.map(g => `<option ${g === atual ? 'selected' : ''}>${esc(g)}</option>`).join('');
+  painel = res;
+  return res;
+}
+
+// ==================== ABA MAPA REAL (andamento do "Conte como seu trabalho acontece") ====================
+// As respostas são identificadas: cada pessoa confirma nome e setor e o aviso que ela recebe diz que a gestão
+// vê quem respondeu e o que respondeu (uso: fluxo atual e gestão de riscos). Cada vez que alguém abre as
+// respostas de uma pessoa, o registro de atividades anota quem abriu e de quem, sem o conteúdo.
+let _relPessoas = [], _relFiltro = { ger: '', sit: '', q: '' };
+const SIT_ROT = { concluiu: 'Concluiu', andamento: 'Em andamento', nao_comecou: 'Não começou' };
+const SIT_COR = { concluiu: 'etq verde', andamento: 'etq amarelo', nao_comecou: 'etq vermelho' };
+
+async function telaRelatos() {
+  const c = $('conteudo');
+  c.innerHTML = carregando('Contando o andamento...');
+  const [r, pe] = await Promise.all([api('adm/relatos-resumo'), api('adm/relatos-pessoas')]);
+  if (!r.ok) { c.innerHTML = `<div class="erro">${esc(r.erro || 'Não foi possível carregar.')}</div>`; return; }
+  _relPessoas = (pe && pe.ok) ? pe.pessoas : [];
+  const t = r.total, N = r.perguntas || 5;
+  const pct = (a, b) => b ? Math.round(a * 100 / b) + '%' : '0%';
+  const cartao = (rotulo, v, cor) => `<div class="num" style="border-left-color:${cor || '#5c636a'};"><b>${v}</b><span>${esc(rotulo)}</span></div>`;
+  const pilha = x => {
+    const tot = x.pessoas || 1, w = n => (n * 100 / tot).toFixed(1) + '%';
+    return `<div class="pilha" title="${x.concluiram} concluíram · ${x.comecaram} em andamento · ${x.nao_comecaram} ainda não começaram">
+      <i class="p-ok" style="width:${w(x.concluiram)}"></i><i class="p-and" style="width:${w(x.comecaram)}"></i><i class="p-nao" style="width:${w(x.nao_comecaram)}"></i></div>`;
+  };
+  const legenda = '<div class="legenda-pilha"><span><i class="p-ok"></i> concluíram</span><span><i class="p-and"></i> em andamento</span><span><i class="p-nao"></i> ainda não começaram</span></div>';
+  let prazoTxt = '';
+  if (r.prazo && /^\d{4}-\d{2}-\d{2}$/.test(r.prazo)) {
+    const [yy, mm, dd] = r.prazo.split('-').map(Number), fim = new Date(yy, mm - 1, dd), hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+    const dias = Math.round((fim - hoje) / 86400000);
+    prazoTxt = `Prazo: ${String(dd).padStart(2, '0')}/${String(mm).padStart(2, '0')}/${yy} · ` + (dias < 0 ? 'vencido' : dias === 0 ? 'último dia' : dias === 1 ? 'falta 1 dia' : 'faltam ' + dias + ' dias');
+  }
+  const ROT = ['O que faz', 'De quem recebe e para quem segue', 'O que costuma travar', 'Em que se baseia', 'Onde guarda as provas'];
+  const linhaPerg = (nome, v) => `<div class="perg"><span class="perg-nome">${esc(nome)}</span><div class="barra"><div style="width:${t.pessoas ? Math.round(v * 100 / t.pessoas) : 0}%; background:#198754;"></div></div><span class="perg-n">${v} de ${t.pessoas}</span></div>`;
+  const porPerg = linhaPerg('Confirmaram nome e setor', t.confirmaram) + (t.por_pergunta || []).map((v, i) => linhaPerg(ROT[i] || 'Pergunta ' + (i + 1), v)).join('');
+  const filhos = r.gerencias.map(x => `<div class="arv-no arv-clique" onclick="filtrarRelatosGerencia('${esc(x.gerencia).replace(/'/g, '')}')" title="Ver as pessoas desta gerência">
+      <div class="arv-nome">${esc(x.gerencia)}</div>${pilha(x)}
+      <div class="arv-sub"><b>${x.concluiram}</b> de ${x.pessoas} concluíram (${pct(x.concluiram, x.pessoas)}) · ${x.comecaram} em andamento · ${x.nao_comecaram} sem começar</div></div>`).join('');
+  const gers = [...new Set(_relPessoas.map(x => x.gerencia).filter(Boolean))].sort();
+  c.innerHTML = `<div class="bloco"><h2><i class="ti ti-route"></i> Mapa real: andamento <small>${esc(prazoTxt)}</small></h2>
+    <div style="font-size:.8rem; color:var(--mudo); margin-bottom:10px;">Concluiu = confirmou nome e setor e respondeu às ${N} perguntas de sempre. As respostas são identificadas, e as pessoas foram avisadas disso.</div>
+    <div class="grade">
+      ${cartao('Pessoas com acesso', t.pessoas)}
+      ${cartao('Concluíram', t.concluiram + ' (' + pct(t.concluiram, t.pessoas) + ')', '#198754')}
+      ${cartao('Em andamento', t.comecaram, '#d97706')}
+      ${cartao('Ainda não começaram', t.nao_comecaram, '#8e1628')}
+      ${cartao('Confirmaram nome e setor', t.confirmaram + ' (' + pct(t.confirmaram, t.pessoas) + ')', '#0b509e')}
+    </div>
+    <div style="margin-top:14px;">${pilha(t)}${legenda}</div></div>
+  <div class="bloco"><h2><i class="ti ti-sitemap"></i> Por gerência <small>clique numa gerência para ver as pessoas</small></h2>
+    <div class="arv"><div class="arv-raiz"><div class="arv-nome">Diretoria</div>${pilha(t)}<div class="arv-sub"><b>${t.concluiram}</b> de ${t.pessoas} concluíram (${pct(t.concluiram, t.pessoas)})</div></div>
+      <div class="arv-filhos">${filhos || '<div class="vazio">Nenhum usuário ativo.</div>'}</div></div></div>
+  <div class="bloco"><h2><i class="ti ti-list-check"></i> Por etapa <small>onde as pessoas mais respondem e onde mais param</small></h2>${porPerg}</div>
+  <div class="bloco" id="rel-pessoas"><h2><i class="ti ti-users"></i> Pessoas <small>quem fez o quê</small></h2>
+    <div class="filtros">
+      <div><label>Gerência</label><select id="rf-ger" onchange="_relFiltro.ger=this.value; desenharPessoasRelatos()"><option value="">Todas</option>${gers.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join('')}</select></div>
+      <div><label>Situação</label><select id="rf-sit" onchange="_relFiltro.sit=this.value; desenharPessoasRelatos()"><option value="">Todas</option><option value="concluiu">Concluiu</option><option value="andamento">Em andamento</option><option value="nao_comecou">Não começou</option></select></div>
+      <div><label>Buscar</label><input id="rf-q" placeholder="nome, e-mail ou setor" oninput="_relFiltro.q=this.value; desenharPessoasRelatos()"></div>
+      <div style="min-width:0;"><button class="btn" onclick="baixarPessoasRelatos()"><i class="ti ti-download"></i> Baixar lista (CSV)</button></div>
+    </div>
+    <div id="rel-pessoas-tabela"></div></div>`;
+  _relFiltro = { ger: '', sit: '', q: '' };
+  desenharPessoasRelatos();
+}
+
+function _relPessoasFiltradas() {
+  const f = _relFiltro, q = (f.q || '').toLowerCase().trim();
+  return _relPessoas.filter(x => (!f.ger || x.gerencia === f.ger) && (!f.sit || x.situacao === f.sit)
+    && (!q || [x.nome, x.email, x.gerencia, x.nome_confirmado, x.setor_confirmado].join(' ').toLowerCase().includes(q)));
+}
+function desenharPessoasRelatos() {
+  const el = $('rel-pessoas-tabela'); if (!el) return;
+  const lista = _relPessoasFiltradas();
+  if (!lista.length) { el.innerHTML = '<div class="vazio">Nenhuma pessoa com este filtro.</div>'; return; }
+  const dt = v => v ? new Date(v).toLocaleDateString('pt-BR') : '—';
+  el.innerHTML = `<div class="rolagem"><table class="tabela"><tr><th>Pessoa</th><th>Gerência (cadastro)</th><th>Nome e setor confirmados</th><th>Situação</th><th>Perguntas</th><th>Última resposta</th><th></th></tr>` +
+    lista.map(x => {
+      const dif = x.setor_confirmado && x.gerencia && x.setor_confirmado.trim().toLowerCase() !== x.gerencia.trim().toLowerCase();
+      const conf = x.nome_confirmado ? `${esc(x.nome_confirmado)} · ${esc(x.setor_confirmado)}${x.funcao ? ' · ' + esc(x.funcao) : ''}${dif ? ' <span class="etq amarelo" title="O setor confirmado é diferente do cadastro">difere do cadastro</span>' : ''}` : '<span style="color:var(--mudo);">ainda não confirmou</span>';
+      return `<tr><td><b>${esc(x.nome)}</b><div style="color:var(--mudo); font-size:.74rem;">${esc(x.email)}</div></td><td>${esc(x.gerencia)}</td><td>${conf}</td>
+        <td><span class="${SIT_COR[x.situacao]}">${SIT_ROT[x.situacao]}</span></td><td>${x.perguntas_respondidas} de ${_relPerguntas()}</td><td>${dt(x.ultima)}</td>
+        <td>${x.relatos ? `<button class="btn" onclick="abrirRespostasPessoa('${esc(x.email)}')"><i class="ti ti-eye"></i> Ver respostas</button>` : ''}</td></tr>`;
+    }).join('') + '</table></div>';
+}
+function _relPerguntas() { return 5; }
+function filtrarRelatosGerencia(g) {
+  _relFiltro.ger = g; const s = $('rf-ger'); if (s) s.value = g;
+  desenharPessoasRelatos(); $('rel-pessoas').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function baixarPessoasRelatos() {
+  const lista = _relPessoasFiltradas();
+  const cel = v => '"' + String(v === null || v === undefined ? '' : v).replace(/"/g, '""') + '"';
+  const linhas = [['Nome (cadastro)', 'E-mail', 'Gerência (cadastro)', 'Nome confirmado', 'Setor confirmado', 'Função', 'Situação', 'Perguntas respondidas', 'Registros', 'Última resposta']]
+    .concat(lista.map(x => [x.nome, x.email, x.gerencia, x.nome_confirmado, x.setor_confirmado, x.funcao, SIT_ROT[x.situacao], x.perguntas_respondidas, x.relatos, x.ultima ? new Date(x.ultima).toLocaleDateString('pt-BR') : '']));
+  const csv = '﻿' + linhas.map(l => l.map(cel).join(';')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'mapa-real-pessoas.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+async function abrirRespostasPessoa(email) {
+  const c = $('conteudo');
+  c.innerHTML = carregando('Abrindo as respostas...');
+  const r = await api('adm/relatos-da-pessoa', { pessoa_email: email });
+  if (!r.ok) { c.innerHTML = `<div class="erro">${esc(r.erro || 'Não foi possível abrir.')}</div><p style="margin-top:12px;"><button class="btn" onclick="telaRelatos()">Voltar</button></p>`; return; }
+  const p = r.pessoa, dt = v => v ? new Date(v).toLocaleString('pt-BR') : '';
+  const tipo = { fixo: 'Pergunta de sempre', rotativo: 'Pergunta da semana', problema: 'Algo que travou' };
+  c.innerHTML = `<p style="margin-bottom:12px;"><button class="btn" onclick="telaRelatos()"><i class="ti ti-arrow-left"></i> Voltar</button></p>
+    <div class="bloco"><h2><i class="ti ti-user"></i> ${esc(p.nome)} <small>${esc(p.email)}</small></h2>
+      <div style="font-size:.84rem; line-height:1.7;">Gerência no cadastro: <b>${esc(p.gerencia || '—')}</b><br>
+      Confirmado pela pessoa: <b>${p.nome_confirmado ? esc(p.nome_confirmado) + ' · ' + esc(p.setor_confirmado) + (p.funcao ? ' · ' + esc(p.funcao) : '') : 'ainda não confirmou'}</b></div>
+      <div style="font-size:.74rem; color:var(--mudo); margin-top:8px;">Esta abertura ficou registrada no registro de atividades (quem abriu e de quem), sem o conteúdo.</div></div>
+    ${r.relatos.length ? r.relatos.map(x => `<div class="bloco"><div style="font-size:.74rem; color:var(--mudo); margin-bottom:3px;">${esc(tipo[x.tipo] || x.tipo)} · ${esc(dt(x.atualizado_em))}${x.atividade ? ' · ' + esc(x.atividade) : ''}</div>
+      <div style="font-weight:600; font-size:.88rem; margin-bottom:6px;">${esc(x.pergunta)}</div>
+      <div style="white-space:pre-wrap; line-height:1.55; font-size:.88rem;">${esc(x.texto)}</div>
+      ${x.anexo_nome ? `<div style="margin-top:8px; font-size:.78rem; color:var(--mudo);"><i class="ti ti-paperclip"></i> Anexo: ${esc(x.anexo_nome)}</div>` : ''}</div>`).join('') : '<div class="vazio">Esta pessoa ainda não registrou nada.</div>'}`;
+}
+
+// ==================== ABA HOJE (blocos que o gestor escolhe e ordena) ====================
+const BLOCOS = {
+  resumo:    { nome: 'Resumo',                  montar: blocoResumo },
+  equipe:    { nome: 'Caixas da equipe',        montar: blocoEquipe },
+  parados:   { nome: 'Processos parados',       montar: blocoParados },
+  perguntas: { nome: 'Perguntas sem resposta',  montar: blocoPerguntas },
+  alertas:   { nome: 'Alertas',                 montar: blocoAlertas },
+  atividade: { nome: 'Atividade de hoje',       montar: blocoAtividade }
+};
+function arrumacao() {
+  let a;
+  try { a = JSON.parse(localStorage.getItem('gestao_blocos') || 'null'); } catch (e) { a = null; }
+  const todos = Object.keys(BLOCOS);
+  if (!Array.isArray(a)) a = todos.map(id => ({ id, ver: true }));
+  a = a.filter(b => BLOCOS[b.id]);
+  todos.forEach(id => { if (!a.some(b => b.id === id)) a.push({ id, ver: true }); });
+  return a;
+}
+function salvarArrumacao(a) { localStorage.setItem('gestao_blocos', JSON.stringify(a)); telaHoje(); }
+function alternarBloco(id) { const a = arrumacao(); const b = a.find(x => x.id === id); b.ver = !b.ver; salvarArrumacao(a); }
+function moverBloco(id, dir) {
+  const a = arrumacao(); const i = a.findIndex(x => x.id === id), j = i + dir;
+  if (j < 0 || j >= a.length) return;
+  [a[i], a[j]] = [a[j], a[i]]; salvarArrumacao(a);
+}
+
+async function telaHoje() {
+  const c = $('conteudo');
+  c.innerHTML = carregando('Montando o painel...');
+  let p;
+  try { p = await carregarPainel(); } catch (e) { c.innerHTML = `<div class="erro">${esc(e.message)}</div>`; return; }
+  const arr = arrumacao();
+  const config = `<div class="config-blocos"><span style="color:var(--mudo); align-self:center;">Blocos:</span>` + arr.map(b => `
+    <div class="item"><label style="margin:0; display:flex; gap:4px; align-items:center; font-weight:400; cursor:pointer;">
+      <input type="checkbox" style="width:auto;" ${b.ver ? 'checked' : ''} onchange="alternarBloco('${b.id}')"> ${esc(BLOCOS[b.id].nome)}</label>
+      <button title="Subir" onclick="moverBloco('${b.id}',-1)"><i class="ti ti-chevron-up"></i></button><button title="Descer" onclick="moverBloco('${b.id}',1)"><i class="ti ti-chevron-down"></i></button></div>`).join('') + `</div>`;
+  const cab = `<div style="font-size:.75rem; color:var(--mudo); margin-bottom:10px;">Dados de ${dataHora(p.gerado_em)}${p.filtro_gerencia ? ' · gerência ' + esc(p.filtro_gerencia) : ' · todas as gerências'}. Clique em "Atualizar" para buscar de novo.</div>`;
+  c.innerHTML = cab + config + arr.filter(b => b.ver).map(b => BLOCOS[b.id].montar(p)).join('');
+}
+
+function blocoResumo(p) {
+  const st = p.por_status, q = p.qualidade;
+  const cartao = (rotulo, v, cor) => `<div class="num" style="border-left-color:${cor || '#5c636a'};"><b>${v || 0}</b><span>${esc(rotulo)}</span></div>`;
+  return `<div class="bloco"><h2><i class="ti ti-layout-dashboard"></i> Resumo</h2><div class="grade">
+    ${cartao('Processos no total', q.total_processos)}
+    ${cartao('Aguardando revisão inicial', st['Aguardando Revisão Inicial'], '#0b509e')}
+    ${cartao('Em análise', st['Em Análise'], '#6f42c1')}
+    ${cartao('Aguardando revisão final', st['Aguardando Revisão Final'], '#6f42c1')}
+    ${cartao('Pronto para assinar', st['Pronto para Assinar no SEI'], '#198754')}
+    ${cartao('Concluídos', st['Concluído'], '#198754')}
+    ${cartao('Sem nenhuma checagem', q.sem_checagem, q.sem_checagem ? '#8e1628' : '')}
+    ${cartao('Concluídos sem versão assinada', q.concluidos_sem_assinatura, q.concluidos_sem_assinatura ? '#8e1628' : '')}
+  </div></div>`;
+}
+
+function blocoEquipe(p) {
+  const linhas = p.por_pessoa.slice().sort((a, b) => (b.entrada + b.andamento) - (a.entrada + a.andamento)).map(x => `<tr>
+    <td><b>${esc(x.nome)}</b><br><span style="color:var(--mudo); font-size:.72rem;">${esc(x.gerencia)}</span></td>
+    <td class="n">${n0(x.entrada)}</td><td class="n">${n0(x.andamento)}</td><td class="n">${n0(x.acompanhando)}</td>
+    <td class="n">${n0(x.concluidos_hoje)}</td><td class="n">${x.perguntas_pendentes ? `<span class="etq amarelo">${x.perguntas_pendentes}</span>` : '<span class="zero">0</span>'}</td>
+    <td>${x.ultima_atividade ? dataHora(x.ultima_atividade) : '<span class="zero">nenhuma</span>'}</td></tr>`).join('');
+  return `<div class="bloco"><h2><i class="ti ti-users"></i> Caixas da equipe <small>${p.por_pessoa.length} pessoa(s)</small></h2>
+    <div class="rolagem"><table class="tabela"><tr><th>Pessoa</th><th>Entrada</th><th>Andamento</th><th>Acompanhando</th><th>Concluídos hoje</th><th>Perguntas a responder</th><th>Última atividade</th></tr>${linhas}</table></div></div>`;
+}
+
+function blocoParados(p) {
+  const seletor = `<select style="width:auto; padding:3px 6px; font-size:.75rem;" onchange="localStorage.setItem('gestao_dias_parado', this.value); recarregar();">
+    ${[3, 5, 7, 15, 30].map(d => `<option value="${d}" ${d === p.dias_parado ? 'selected' : ''}>${d} dias</option>`).join('')}</select>`;
+  const corpo = p.parados.length ? `<div class="rolagem"><table class="tabela"><tr><th>Parado há</th><th>Processo</th><th>Unidade</th><th>Status</th><th>Com</th></tr>` +
+    p.parados.map(x => `<tr><td><span class="etq ${x.dias >= 15 ? 'vermelho' : 'amarelo'}">${x.dias} dias</span></td><td><b>${esc(x.numero_sei || '(sem nº)')}</b><br>${esc(x.titulo)}</td><td>${esc(x.unidade)}</td><td>${esc(x.status)}</td><td>${esc(x.com)}</td></tr>`).join('') + '</table></div>'
+    : '<div class="vazio">Nenhum processo parado por esse tempo.</div>';
+  return `<div class="bloco"><h2><i class="ti ti-clock-pause"></i> Processos parados <small>sem movimento há pelo menos</small> ${seletor}</h2>${corpo}</div>`;
+}
+
+function blocoPerguntas(p) {
+  const corpo = p.perguntas_sem_resposta.length ? `<div class="rolagem"><table class="tabela"><tr><th>Esperando há</th><th>De</th><th>Para</th><th>Processo</th><th>Achado</th></tr>` +
+    p.perguntas_sem_resposta.map(x => `<tr><td>${x.dias} dia(s)</td><td>${esc(x.de)}</td><td><b>${esc(x.para)}</b></td><td>${esc(x.numero_sei)}</td><td>${esc(x.achado)}</td></tr>`).join('') + '</table></div>'
+    : '<div class="vazio">Nenhuma pergunta esperando resposta.</div>';
+  return `<div class="bloco"><h2><i class="ti ti-message-question"></i> Perguntas sem resposta <small>${p.perguntas_sem_resposta.length}</small></h2>${corpo}</div>`;
+}
+
+function blocoAlertas(p) {
+  const corpo = p.alertas.length ? `<div class="rolagem"><table class="tabela"><tr><th>Alerta</th><th>Processo</th><th>Com</th></tr>` +
+    p.alertas.map(x => `<tr><td><span class="etq ${esc(x.cor)}">${esc(x.mensagem)}</span></td><td><b>${esc(x.numero_sei || '(sem nº)')}</b> ${esc(x.titulo)}</td><td>${esc(x.com)}</td></tr>`).join('') + '</table></div>'
+    : '<div class="vazio">Nenhum alerta.</div>';
+  return `<div class="bloco"><h2><i class="ti ti-bell"></i> Alertas <small>prazos e concluídos sem versão assinada</small></h2>${corpo}</div>`;
+}
+
+function blocoAtividade(p) {
+  const a = p.atividade_hoje;
+  const acoes = Object.entries(a.por_acao).sort((x, y) => y[1] - x[1]).map(([k, v]) => `<span class="etq" style="margin:0 6px 6px 0;">${esc(nomeAcao(k))}: ${v}</span>`).join('');
+  const pessoas = Object.entries(a.por_pessoa).sort((x, y) => y[1] - x[1]).map(([k, v]) => `<span class="etq azul" style="margin:0 6px 6px 0;">${esc(k)}: ${v}</span>`).join('');
+  const ultimos = a.ultimos.length ? `<div class="rolagem"><table class="tabela"><tr><th>Hora</th><th>Quem</th><th>O quê</th><th>Processo</th></tr>` +
+    a.ultimos.map(e => `<tr><td>${new Date(e.data).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</td><td>${esc(e.quem)}</td><td>${esc(nomeAcao(e.acao))}</td><td>${esc(e.numero_sei || e.processo_id || '')}</td></tr>`).join('') + '</table></div>' : '';
+  return `<div class="bloco"><h2><i class="ti ti-activity"></i> Atividade de hoje <small>${a.total} registro(s)</small></h2>
+    ${a.total ? `<div style="margin-bottom:6px;">${acoes}</div><div style="margin-bottom:10px;">${pessoas}</div>${ultimos}` : '<div class="vazio">Nenhuma atividade registrada hoje.</div>'}</div>`;
+}
+
+// ==================== ABA PROCESSOS (todos, com filtros) ====================
+let _processos = [];
+async function telaProcessos() {
+  const c = $('conteudo');
+  c.innerHTML = carregando('Buscando processos de todos os usuários...');
+  const [res, pn] = await Promise.all([api('processos/listar', {}), carregarPainel().catch(() => null)]);
+  if (!res.ok) { c.innerHTML = `<div class="erro">${esc(res.erro)}</div>`; return; }
+  const ger = $('f-gerencia').value;
+  _processos = (res.processos || []).filter(x => !ger || x.gerencia === ger);
+  const pessoas = pn ? pn.por_pessoa : [];
+  const status = [...new Set(_processos.map(x => x.status).filter(Boolean))].sort();
+  c.innerHTML = `<div class="bloco"><div class="filtros">
+      <div><label>Com quem está</label><select id="fp-pessoa" onchange="filtrarProcessos()"><option value="">Todos</option>${pessoas.map(x => `<option value="${esc(x.email)}">${esc(x.nome)}</option>`).join('')}</select></div>
+      <div><label>Status</label><select id="fp-status" onchange="filtrarProcessos()"><option value="">Todos</option>${status.map(s => `<option>${esc(s)}</option>`).join('')}</select></div>
+      <div style="flex:1;"><label>Buscar</label><input id="fp-busca" placeholder="Nº SEI, título, unidade ou OSS" oninput="filtrarProcessos()"></div>
+    </div><div id="lista-processos"></div></div>`;
+  filtrarProcessos();
+}
+function filtrarProcessos() {
+  const pessoa = $('fp-pessoa').value, st = $('fp-status').value, b = $('fp-busca').value.trim().toLowerCase();
+  const lista = _processos.filter(x => (!pessoa || String(x.responsavel_atual).toLowerCase() === pessoa) && (!st || x.status === st)
+    && (!b || [x.numero_sei, x.titulo, x.unidade, x.oss].join(' ').toLowerCase().includes(b)));
+  $('lista-processos').innerHTML = lista.length ? `<div style="font-size:.78rem; color:var(--mudo); margin-bottom:6px;">${lista.length} processo(s)</div><div class="rolagem"><table class="tabela">
+    <tr><th>Processo</th><th>Unidade / OSS</th><th>Status</th><th>Com</th><th>Achados</th><th>Atualizado</th></tr>` +
+    lista.map(x => `<tr><td><b>${esc(x.numero_sei || '(sem nº)')}</b><br>${esc(x.titulo)}</td><td>${esc(x.unidade)}${x.oss ? '<br><span style="color:var(--mudo);">' + esc(x.oss) + '</span>' : ''}</td>
+      <td>${esc(x.status)}</td><td>${esc(x.responsavel_atual)}</td>
+      <td class="n">${x.ultima_auditoria_qtd_achados === null || x.ultima_auditoria_qtd_achados === undefined || x.ultima_auditoria_qtd_achados === '' ? '<span class="zero">sem checagem</span>' : (Number(x.ultima_auditoria_qtd_achados) ? `<span class="etq vermelho">${x.ultima_auditoria_qtd_achados}</span>` : '0')}</td>
+      <td>${dataHora(x.atualizado_em)}</td></tr>`).join('') + '</table></div>' : '<div class="vazio">Nenhum processo com esses filtros.</div>';
+}
+
+// ==================== ABA ACHADOS ====================
+let _achados = [];
+async function telaAchados() {
+  const c = $('conteudo');
+  c.innerHTML = carregando('Buscando todos os achados...');
+  const res = await api('adm/achados-todos', {});
+  if (!res.ok) { c.innerHTML = `<div class="erro">${esc(res.erro)}</div>`; return; }
+  const ger = $('f-gerencia').value;
+  _achados = (res.achados || []).filter(x => !ger || x.gerencia === ger);
+  const unidades = [...new Set(_achados.map(x => x.unidade).filter(Boolean))].sort();
+  const tipos = [...new Set(_achados.map(x => x.tipo_achado).filter(Boolean))].sort();
+  c.innerHTML = `<div class="bloco"><div class="filtros">
+      <div><label>Unidade</label><select id="fa-unidade" onchange="filtrarAchados()"><option value="">Todas</option>${unidades.map(u => `<option>${esc(u)}</option>`).join('')}</select></div>
+      <div><label>Tipo</label><select id="fa-tipo" onchange="filtrarAchados()"><option value="">Todos</option>${tipos.map(t => `<option>${esc(t)}</option>`).join('')}</select></div>
+      <div style="flex:1;"><label>Buscar</label><input id="fa-busca" placeholder="Palavra no achado ou nº SEI" oninput="filtrarAchados()"></div>
+    </div><div id="lista-achados"></div></div>`;
+  filtrarAchados();
+}
+function filtrarAchados() {
+  const u = $('fa-unidade').value, t = $('fa-tipo').value, b = $('fa-busca').value.trim().toLowerCase();
+  const lista = _achados.filter(x => (!u || x.unidade === u) && (!t || x.tipo_achado === t) && (!b || [x.descricao, x.numero_sei, x.titulo].join(' ').toLowerCase().includes(b)));
+  $('lista-achados').innerHTML = lista.length ? `<div style="font-size:.78rem; color:var(--mudo); margin-bottom:6px;">${lista.length} achado(s)</div><div class="rolagem"><table class="tabela">
+    <tr><th>Data</th><th>Processo</th><th>Unidade</th><th>Tipo</th><th>Achado</th></tr>` +
+    lista.slice(0, 500).map(x => `<tr><td>${dataHora(x.data_auditoria)}</td><td><b>${esc(x.numero_sei || '')}</b></td><td>${esc(x.unidade)}</td>
+      <td><span class="etq">${esc(x.tipo_achado)}</span>${x.conferido_por_codigo ? ' <span class="etq azul">por código</span>' : ''}</td>
+      <td>${esc(x.descricao)}${x.sugestao ? '<br><span style="color:#087f5b; font-size:.76rem;">O que fazer: ' + esc(x.sugestao) + '</span>' : ''}</td></tr>`).join('') + '</table></div>'
+    + (lista.length > 500 ? '<div class="vazio" style="margin-top:6px;">Mostrando os 500 mais recentes. Use os filtros para refinar.</div>' : '')
+    : '<div class="vazio">Nenhum achado com esses filtros.</div>';
+}
+
+// ==================== ABA REGISTRO DE ATIVIDADES ====================
+async function telaRegistro() {
+  const c = $('conteudo');
+  let pn = null; try { pn = await carregarPainel(); } catch (e) { /* segue sem lista de pessoas */ }
+  const hoje = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
+  c.innerHTML = `<div class="bloco"><div class="filtros">
+      <div><label>Pessoa</label><select id="fr-pessoa"><option value="">Todas</option>${(pn ? pn.por_pessoa : []).map(x => `<option value="${esc(x.email)}">${esc(x.nome)}</option>`).join('')}</select></div>
+      <div><label>Ação</label><select id="fr-acao"><option value="">Todas</option>${Object.keys(NOMES_ACOES).map(k => `<option value="${k}">${esc(NOMES_ACOES[k])}</option>`).join('')}</select></div>
+      <div><label>De</label><input type="date" id="fr-ini" value="${hoje}"></div>
+      <div><label>Até</label><input type="date" id="fr-fim" value="${hoje}"></div>
+      <div style="min-width:auto;"><button class="btn btn-escuro" onclick="buscarRegistro()"><i class="ti ti-search"></i> Buscar</button></div>
+    </div>
+    <div style="font-size:.76rem; color:var(--mudo); margin-bottom:8px;">O banco guarda o registro inteiro. A gravação é automática e ninguém consegue alterar ou apagar pelo aplicativo.</div>
+    <div id="lista-registro"></div></div>`;
+  buscarRegistro();
+}
+async function buscarRegistro() {
+  const alvo = $('lista-registro'); alvo.innerHTML = carregando();
+  const res = await api('adm/log', { filtro_usuario: $('fr-pessoa').value, filtro_acao: $('fr-acao').value, data_inicio: $('fr-ini').value, data_fim: $('fr-fim').value, limite: 1000 });
+  if (!res.ok) { alvo.innerHTML = `<div class="erro">${esc(res.erro)}</div>`; return; }
+  const ev = res.eventos || [];
+  alvo.innerHTML = ev.length ? `<div style="font-size:.78rem; color:var(--mudo); margin-bottom:6px;">${res.total} registro(s)${res.total > ev.length ? ', mostrando ' + ev.length : ''}</div><div class="rolagem"><table class="tabela">
+    <tr><th>Quando</th><th>Quem</th><th>O quê</th><th>Processo</th><th>Detalhes</th><th>App</th></tr>` +
+    ev.map(e => `<tr><td>${dataHora(e.data)}</td><td>${esc(e.usuario)}</td><td>${e.acao === 'ACAO_RECUSADA' || e.acao === 'LOGIN_RECUSADO' ? `<span class="etq vermelho">${esc(nomeAcao(e.acao))}</span>` : esc(nomeAcao(e.acao))}</td>
+      <td>${esc(e.processo_id)}</td><td>${esc(e.detalhes)}</td><td>${esc(e.app)}</td></tr>`).join('') + '</table></div>' : '<div class="vazio">Nenhum registro nesse período.</div>';
+}
+
+// ==================== ABA LEITURA DE DOCUMENTOS (tempos medidos pelo Analista) ====================
+// O Analista mede, em cada leitura, quanto tempo gasta lendo o arquivo (com OCR, quando a página é imagem),
+// mascarando e esperando a IA. Aqui aparece onde o tempo realmente vai. Do conteúdo dos documentos nada é enviado.
+function tempoMs(ms) {
+  ms = Number(ms) || 0;
+  if (ms < 1000) return ms + ' ms';
+  const s = ms / 1000;
+  if (s < 60) return s.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' s';
+  const m = Math.floor(s / 60), r = Math.round(s - m * 60);
+  return m + ' min ' + String(r).padStart(2, '0') + ' s';
+}
+const ROTULO_ETAPA = { extracao: 'Ler o arquivo (inclui OCR)', mascaramento: 'Mascarar dados sensíveis', ia: 'Esperar a IA' };
+const COR_ETAPA = { extracao: 'p-ext', mascaramento: 'p-mas', ia: 'p-iaa' };
+
+async function telaLeitura() {
+  const c = $('conteudo');
+  const dias = Number(localStorage.getItem('gestao_dias_leitura')) || 30;
+  c.innerHTML = carregando('Somando as medições...');
+  const res = await api('adm/leitura-resumo', { dias });
+  if (!res.ok) { c.innerHTML = `<div class="erro">${esc(res.erro)}</div>`; return; }
+  const seletor = `<select style="width:auto; padding:4px 8px; font-size:.8rem;" onchange="localStorage.setItem('gestao_dias_leitura', this.value); telaLeitura();">
+    ${[7, 30, 90, 365].map(d => `<option value="${d}" ${d === res.dias ? 'selected' : ''}>últimos ${d} dias</option>`).join('')}</select>`;
+  if (!res.total_medicoes) {
+    c.innerHTML = `<div class="bloco"><h2><i class="ti ti-stopwatch"></i> Leitura de documentos ${seletor}</h2>
+      <div class="vazio">Ainda não há medições nesse período. Elas passam a aparecer quando alguém importar ou conferir um processo no Analista v26.20 ou mais novo.</div></div>`;
+    return;
+  }
+  const et = res.por_etapa, total = Object.keys(et).reduce((s, k) => s + et[k].total_ms, 0) || 1;
+  const pilha = Object.keys(ROTULO_ETAPA).map(k => `<i class="${COR_ETAPA[k]}" style="width:${(et[k].total_ms / total * 100).toFixed(1)}%;" title="${esc(ROTULO_ETAPA[k])}"></i>`).join('');
+  const legenda = Object.keys(ROTULO_ETAPA).map(k => `<span><i class="${COR_ETAPA[k]}"></i>${esc(ROTULO_ETAPA[k])}: <b>${tempoMs(et[k].total_ms)}</b> (${Math.round(et[k].total_ms / total * 100)}%)</span>`).join('');
+  const linhaEtapa = k => `<tr><td>${esc(ROTULO_ETAPA[k])}</td><td class="n">${et[k].n}</td><td class="n">${tempoMs(et[k].total_ms)}</td><td class="n">${tempoMs(et[k].media_ms)}</td><td class="n">${tempoMs(et[k].mediana_ms)}</td><td class="n">${tempoMs(et[k].maximo_ms)}</td><td class="n">${n0(et[k].falhas)}</td></tr>`;
+  const o = res.ocr;
+  const avisoOcr = o.paginas_sem_leitura > 0
+    ? `<div class="erro">${o.paginas_sem_leitura} página(s) em ${o.arquivos_com_pagina_sem_leitura} arquivo(s) ficaram sem leitura (imagem sem texto e o OCR não conseguiu ler ou não estava disponível). A checagem desses documentos pode estar incompleta.</div>` : '';
+  c.innerHTML = `<div class="bloco"><h2><i class="ti ti-stopwatch"></i> Onde o tempo vai <small>${res.total_medicoes} medições, ${res.pessoas} pessoa(s) ${seletor}</small></h2>
+      <div class="pilha">${pilha}</div><div class="legenda-pilha">${legenda}</div>
+      <div class="dica">Tempo somado de todas as leituras do período. Se a barra for quase toda cinza, o gargalo é ler o arquivo (OCR). Se for vinho, é a espera pela IA.</div></div>
+    <div class="bloco"><h2><i class="ti ti-list-details"></i> Por etapa</h2><div class="rolagem"><table class="tabela">
+      <tr><th>Etapa</th><th>Medições</th><th>Tempo total</th><th>Média</th><th>Mediana</th><th>Maior</th><th>Falhas</th></tr>${Object.keys(ROTULO_ETAPA).map(linhaEtapa).join('')}</table></div></div>
+    <div class="bloco"><h2><i class="ti ti-scan"></i> Páginas escaneadas (OCR)</h2><div class="grade">
+      <div class="num"><b>${o.paginas_total.toLocaleString('pt-BR')}</b><span>Páginas de PDF lidas</span></div>
+      <div class="num"><b>${o.paginas_lidas_por_ocr.toLocaleString('pt-BR')}</b><span>Lidas por OCR (em ${o.arquivos_com_ocr} arquivo(s))</span></div>
+      <div class="num"><b>${tempoMs(o.ms_ocr)}</b><span>Tempo gasto em OCR</span></div>
+      <div class="num"><b>${o.paginas_sem_leitura.toLocaleString('pt-BR')}</b><span>Páginas sem leitura</span></div></div>${avisoOcr}</div>
+    <div class="bloco"><h2><i class="ti ti-sparkles"></i> Por serviço de IA</h2>${res.por_provedor.length ? `<div class="rolagem"><table class="tabela">
+      <tr><th>Serviço</th><th>Chamadas</th><th>Tempo total</th><th>Média</th><th>Mediana</th><th>Maior</th><th>Falhas</th></tr>` +
+      res.por_provedor.map(p => `<tr><td>${esc(p.provedor)}</td><td class="n">${p.n}</td><td class="n">${tempoMs(p.total_ms)}</td><td class="n">${tempoMs(p.media_ms)}</td><td class="n">${tempoMs(p.mediana_ms)}</td><td class="n">${tempoMs(p.maximo_ms)}</td><td class="n">${n0(p.falhas)}</td></tr>`).join('') + '</table></div>' : '<div class="vazio">Nenhuma chamada de IA medida.</div>'}</div>
+    <div class="bloco"><h2><i class="ti ti-turtle"></i> Os 10 mais lentos</h2><div class="rolagem"><table class="tabela">
+      <tr><th>Quando</th><th>Etapa</th><th>Arquivo / serviço</th><th>Páginas</th><th>OCR (pág.)</th><th>Tempo</th><th>Quem</th></tr>` +
+      res.mais_lentos.map(l => `<tr><td>${dataHora(l.data)}</td><td>${esc(ROTULO_ETAPA[l.etapa] || l.etapa)}</td><td>${esc(l.arquivo || l.provedor || '—')}</td><td class="n">${l.paginas || '—'}</td><td class="n">${l.paginas_ocr || '—'}</td><td class="n"><b>${tempoMs(l.ms)}</b></td><td>${esc(l.usuario)}</td></tr>`).join('') + '</table></div></div>';
+}
+
+// ==================== ABA BANCO DE DADOS ====================
+const tamanho = b => b >= 1048576 ? (b / 1048576).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' MB' : Math.max(1, Math.round(b / 1024)).toLocaleString('pt-BR') + ' KB';
+async function telaBanco() {
+  const c = $('conteudo');
+  c.innerHTML = carregando('Medindo o banco...');
+  let p;
+  try { p = await carregarPainel(); } catch (e) { c.innerHTML = `<div class="erro">${esc(e.message)}</div>`; return; }
+  const b = p.banco, q = p.qualidade, alto = b.percentual >= 70, fmt = v => Number(v || 0).toLocaleString('pt-BR');
+  c.innerHTML = `<div class="bloco"><h2><i class="ti ti-database"></i> Tamanho do banco de dados</h2>
+      <div style="font-size:.88rem; margin-bottom:8px;"><b>${tamanho(b.total_bytes)}</b> de ${tamanho(b.limite_bytes)} (<b>${fmt(b.percentual)}%</b>)</div>
+      <div class="barra"><div class="${alto ? 'alto' : ''}" style="width:${Math.min(b.percentual, 100)}%;"></div></div>
+      ${alto ? '<div class="erro">O banco passou de 70% do espaço do plano gratuito do Supabase. É hora de planejar a mudança de plano ou o arquivamento.</div>' : ''}
+      <div style="font-size:.76rem; color:var(--mudo); margin-top:8px;">O limite mostrado é o do plano gratuito do Supabase. Os PDFs ficam em outro espaço e não entram nesta conta.</div></div>
+    <div class="bloco"><h2><i class="ti ti-table"></i> Por tabela</h2><div class="rolagem"><table class="tabela"><tr><th>Tabela</th><th>Registros (aprox.)</th><th>Tamanho</th></tr>` +
+    b.tabelas.map(a => `<tr><td>${esc(a.nome)}</td><td class="n">${fmt(a.linhas)}</td><td class="n">${tamanho(a.bytes)}</td></tr>`).join('') + `</table></div></div>
+    <div class="bloco"><h2><i class="ti ti-checklist"></i> Qualidade dos dados</h2><div class="grade">
+      <div class="num"><b>${fmt(q.total_processos)}</b><span>Processos</span></div>
+      <div class="num"><b>${fmt(q.documentos)}</b><span>Documentos importados</span></div>
+      <div class="num" style="border-left-color:${q.sem_checagem ? '#8e1628' : '#5c636a'};"><b>${fmt(q.sem_checagem)}</b><span>Processos sem nenhuma checagem</span></div>
+      <div class="num" style="border-left-color:${q.concluidos_sem_assinatura ? '#8e1628' : '#5c636a'};"><b>${fmt(q.concluidos_sem_assinatura)}</b><span>Concluídos sem versão assinada</span></div>
+    </div></div>`;
+}
+
+// ==================== ABA USUÁRIOS (cadastro) ====================
+// A pessoa pede o acesso na tela de entrada, com o próprio e-mail e senha; aqui o administrador libera e escolhe o que ela abre.
+// Não existe "apagar": tirar o acesso mantém o histórico.
+let _usuarios = [], _avisoUsuarios = '';
+const APPS = { analista: 'Analista', descontos: 'Descontos e Pareceres CTAI' };
+const PERFIS = { analista: 'Analista', gestor: 'Gestor', admin: 'Administrador' };
+
+async function telaUsuarios() {
+  const c = $('conteudo');
+  c.innerHTML = carregando('Buscando usuários...');
+  const [res, resCh] = await Promise.all([api('adm/usuarios-listar', {}), api('adm/chaves-listar', {})]);
+  if (!res.ok) { c.innerHTML = `<div class="erro">${esc(res.erro)}</div>`; return; }
+  _usuarios = res.usuarios;
+  if (resCh.ok) { _chaves = resCh.chaves; _servicosIA = resCh.servicos; }
+  const ativos = _usuarios.filter(u => u.ativo).length;
+  const acesso = u => u.perfil === 'admin' ? 'Tudo' : u.apps.split(',').filter(a => APPS[a]).map(a => APPS[a]).join(' + ') || '<span class="zero">nada marcado</span>';
+  c.innerHTML = `${_avisoUsuarios ? `<div class="ok-msg">${esc(_avisoUsuarios)}</div>` : ''}
+    <div class="bloco"><h2><i class="ti ti-users"></i> Usuários <small>${ativos} com acesso, de ${_usuarios.length}</small></h2>
+      <div class="dica" style="margin:0 0 10px;">Para incluir alguém, mande o endereço do Analista e peça que clique em "Pedir acesso". O pedido aparece no topo desta lista para você liberar.</div>
+      <div class="rolagem"><table class="tabela"><tr><th>Nome</th><th>E-mail</th><th>Gerência</th><th>Perfil</th><th>Abre</th><th>Situação</th><th></th></tr>` +
+      _usuarios.map(u => `<tr><td><b>${esc(u.nome)}</b></td><td>${esc(u.login)}</td><td>${esc(u.gerencia)}</td>
+        <td>${u.perfil === 'admin' ? '<span class="etq azul">Administrador</span>' : esc(PERFIS[u.perfil] || u.perfil)}</td><td>${acesso(u)}</td>
+        <td>${u.ativo ? '<span class="etq" style="background:#d1e7dd;color:#0f5132;">Liberado</span>' : '<span class="etq amarelo">Sem acesso</span>'}</td>
+        <td style="white-space:nowrap;"><button class="btn${u.ativo ? '' : ' btn-escuro'}" onclick="formUsuario('${esc(u.id)}')"><i class="ti ti-${u.ativo ? 'pencil' : 'check'}"></i> ${u.ativo ? 'Editar' : 'Liberar'}</button>
+          <button class="btn" title="Mandar e-mail para criar senha nova" onclick="redefinirSenha('${esc(u.id)}')"><i class="ti ti-key"></i></button></td></tr>`).join('') + `</table></div>
+    </div>` + painelChavesHtml();
+  _avisoUsuarios = '';
+}
+
+function formUsuario(id) {
+  const u = _usuarios.find(x => x.id === id), marcados = u.apps ? u.apps.split(',') : [];
+  const gerencias = [...new Set(_usuarios.map(x => x.gerencia).filter(Boolean))].sort();
+  const fundo = document.createElement('div');
+  fundo.className = 'janela-fundo'; fundo.id = 'janela-usuario';
+  fundo.innerHTML = `<div class="janela"><h2>${u.ativo ? 'Editar usuário' : 'Liberar acesso'}</h2>
+    <label for="fu-nome">Nome completo</label><input id="fu-nome" value="${esc(u.nome)}">
+    <label>E-mail</label><input value="${esc(u.login)}" disabled>
+    <label for="fu-gerencia">Gerência</label><input id="fu-gerencia" list="fu-gerencias" value="${esc(u.gerencia)}"><datalist id="fu-gerencias">${gerencias.map(g => `<option value="${esc(g)}">`).join('')}</datalist>
+    <label for="fu-perfil">Perfil</label><select id="fu-perfil" onchange="ajustarAcessos()" ${u.sou_eu ? 'disabled' : ''}>${Object.entries(PERFIS).map(([k, n]) => `<option value="${k}" ${u.perfil === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
+    <div class="dica">O administrador abre tudo, inclusive esta tela.</div>
+    <label>O que esta pessoa abre</label>
+    ${Object.entries(APPS).map(([k, n]) => `<label class="marcar"><input type="checkbox" class="fu-app" value="${k}" ${marcados.includes(k) ? 'checked' : ''}> ${n}</label>`).join('')}
+    <label class="marcar" style="margin-top:12px;"><input type="checkbox" id="fu-ativo" ${u.ativo ? 'checked' : ''} ${u.sou_eu ? 'disabled' : ''}> Acesso liberado</label>
+    <div id="fu-erro" class="erro hidden"></div>
+    <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:16px;">
+      <button class="btn" onclick="fecharJanela()">Cancelar</button>
+      <button class="btn btn-escuro" id="fu-salvar" onclick="salvarUsuario('${esc(u.id)}')"><i class="ti ti-check"></i> Salvar</button></div></div>`;
+  document.body.appendChild(fundo);
+  if (!u.ativo && !u.sou_eu) { $('fu-ativo').checked = true; if (!marcados.length) fundo.querySelector('.fu-app').checked = true; }
+  ajustarAcessos(); $('fu-nome').focus();
+}
+function ajustarAcessos() { const adm = $('fu-perfil').value === 'admin'; document.querySelectorAll('.fu-app').forEach(x => { x.disabled = adm; if (adm) x.checked = true; }); }
+function fecharJanela() { $('janela-usuario')?.remove(); }
+
+async function salvarUsuario(id) {
+  const erro = $('fu-erro'), falha = m => { erro.textContent = m; erro.classList.remove('hidden'); }, ativo = $('fu-ativo').checked;
+  const apps = [...document.querySelectorAll('.fu-app:checked')].map(x => x.value);
+  erro.classList.add('hidden');
+  if (ativo && !apps.length) return falha('Marque pelo menos um aplicativo.');
+  const btn = $('fu-salvar'); btn.disabled = true;
+  // Acessos que esta tela não mostra (Acervo, Raio-X) são mantidos como estavam.
+  const outros = (_usuarios.find(x => x.id === id).apps || '').split(',').filter(a => a && a !== 'gestao' && !APPS[a]);
+  const res = await api('adm/usuarios-salvar', { id_usuario: id, nome_usuario: $('fu-nome').value, gerencia_usuario: $('fu-gerencia').value, perfil_usuario: $('fu-perfil').value, apps_usuario: apps.concat(outros).join(','), ativo_usuario: ativo });
+  btn.disabled = false;
+  if (!res.ok) return falha(res.erro || 'Não foi possível salvar.');
+  fecharJanela(); _avisoUsuarios = `Alterações de ${res.usuario.login} salvas.`; painel = null; telaUsuarios();
+}
+
+async function redefinirSenha(id) {
+  const u = _usuarios.find(x => x.id === id);
+  if (!confirm(`Mandar para ${u.login} um e-mail com o link para criar uma senha nova?`)) return;
+  const res = await api('adm/usuarios-senha', { id_usuario: id });
+  if (!res.ok) return alert('O e-mail NÃO foi enviado: ' + res.erro);
+  _avisoUsuarios = `E-mail enviado para ${u.login}.`; telaUsuarios();
+}
+
+// ==================== CHAVE GERAL DE IA ====================
+// As chaves ficam guardadas no banco; esta tela nunca recebe a chave completa, só o final.
+// Há uma chave geral por serviço, valendo para todos os usuários (não há mais chave por pessoa nem por gerência).
+let _chaves = [], _servicosIA = {};
+
+// Quadro das chaves (tarefas que são da chave, não da pessoa)
+function painelChavesHtml() {
+  return `<div class="bloco">
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+      <h2 style="margin:0;"><i class="ti ti-key"></i> Chave de IA geral <small>${_chaves.length}</small></h2>
+      <button class="btn" style="margin-left:auto;" onclick="formChave('')"><i class="ti ti-plus"></i> Nova chave</button></div>
+    <div class="dica" style="margin:0 0 10px;">Uma chave por serviço de IA, valendo para todos os usuários. Para usar mais de um serviço, cadastre uma chave de cada e defina a ordem de tentativa (1 é tentado primeiro). Aqui você também troca uma chave vencida, suspende ou apaga. A mudança vale no próximo login de cada pessoa.</div>
+    ${_chaves.length ? `<div class="rolagem"><table class="tabela"><tr><th>Ordem</th><th>Serviço</th><th>Chave</th><th>Situação</th><th></th></tr>` +
+      _chaves.map(k => `<tr style="${k.ativa ? '' : 'opacity:.55;'}"><td class="n"><b>${k.ordem}</b></td>
+        <td><b>${esc(k.servico_nome)}</b><br><span style="color:var(--mudo); font-size:.75rem;">${esc(k.rotulo)}</span></td>
+        <td><span style="font-family:monospace;">••••${esc(k.final)}</span></td>
+        <td>${k.ativa ? '<span class="etq azul">Ativa</span>' : '<span class="etq">Suspensa</span>'}</td>
+        <td style="white-space:nowrap;"><button class="btn" title="Editar" onclick="formChave('${esc(k.id)}')"><i class="ti ti-pencil"></i></button>
+          <button class="btn" title="Apagar" onclick="removerChave('${esc(k.id)}')"><i class="ti ti-trash"></i></button></td></tr>`).join('') + '</table></div>'
+      : '<div class="vazio">Nenhuma chave cadastrada ainda. Clique em "Nova chave" e cadastre a do DeepSeek.</div>'}
+  </div>`;
+}
+
+function formChave(id) {
+  const k = id ? _chaves.find(x => x.id === id) : null;
+  const fundo = document.createElement('div');
+  fundo.className = 'janela-fundo'; fundo.id = 'janela-chave';
+  fundo.innerHTML = `<div class="janela">
+    <h2>${k ? 'Editar chave' : 'Nova chave de IA'}</h2>
+    <label>Serviço</label><select id="fk-servico" ${k ? 'disabled' : ''}>${Object.entries(_servicosIA).map(([v, n]) => `<option value="${v}" ${(k ? k.servico === v : v === 'deepseek') ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+    <label>Nome para lembrar</label><input id="fk-rotulo" value="${esc(k ? k.rotulo : '')}" placeholder="ex.: DeepSeek geral">
+    <label>${k ? 'Trocar a chave (opcional)' : 'Chave'}</label><input id="fk-chave" type="password" autocomplete="off" placeholder="${k ? 'Deixe em branco para manter a atual (final ' + esc(k.final) + ')' : 'Cole a chave do serviço'}">
+    <div class="dica">Depois de salva, a chave não aparece mais aqui; só os 4 últimos caracteres.</div>
+    <label>Ordem de tentativa</label><select id="fk-ordem">${[1, 2, 3, 4, 5, 6].map(n => `<option ${(k ? k.ordem : 1) === n ? 'selected' : ''}>${n}</option>`).join('')}</select>
+    <div class="dica">Esta chave vale para todos os usuários.</div>
+    <label class="marcar" style="margin-top:10px;"><input type="checkbox" id="fk-ativa" ${!k || k.ativa ? 'checked' : ''}> Ativa (desmarque para suspender sem apagar)</label>
+    <div id="fk-erro" class="erro hidden"></div>
+    <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:16px;">
+      <button class="btn" onclick="$('janela-chave')?.remove()">Cancelar</button>
+      <button class="btn btn-escuro" id="fk-salvar" onclick="salvarChave('${k ? esc(k.id) : ''}')"><i class="ti ti-check"></i> Salvar</button>
+    </div></div>`;
+  document.body.appendChild(fundo);
+}
+
+async function salvarChave(id) {
+  const erro = $('fk-erro'); erro.classList.add('hidden');
+  const k = id ? _chaves.find(x => x.id === id) : null;
+  if (!k && !$('fk-chave').value.trim()) { erro.textContent = 'Cole a chave do serviço.'; erro.classList.remove('hidden'); return; }
+  const botao = $('fk-salvar'); botao.disabled = true;
+  const res = await api('adm/chaves-salvar', { id: id || '', servico: k ? k.servico : $('fk-servico').value, rotulo: $('fk-rotulo').value.trim(),
+    chave: $('fk-chave').value.trim(), ordem: Number($('fk-ordem').value), ativa: $('fk-ativa').checked });
+  botao.disabled = false;
+  if (!res.ok) { erro.textContent = res.erro || 'Não foi possível salvar.'; erro.classList.remove('hidden'); return; }
+  $('janela-chave')?.remove();
+  telaUsuarios();
+}
+
+async function removerChave(id) {
+  const k = _chaves.find(x => x.id === id);
+  if (!k || !confirm(`Apagar a chave ${k.servico_nome} "${k.rotulo}" (final ${k.final})? Quem usa essa chave fica sem esse serviço no próximo login.`)) return;
+  const res = await api('adm/chaves-remover', { id });
+  if (!res.ok) { alert(res.erro || 'Não foi possível apagar.'); return; }
+  telaUsuarios();
+}
+
+// ==================== ABA INCOERENTES ====================
+// Achados que o analista analisou e marcou como incoerentes (com justificativa e senha).
+// Somem da tela do analista, mas ficam aqui para a gestão acompanhar. Nada é apagado.
+let _incoerencias = [];
+async function telaIncoerentes() {
+  const c = $('conteudo');
+  c.innerHTML = carregando('Buscando os achados marcados como incoerentes...');
+  const res = await api('adm/incoerencias-listar', {});
+  if (!res.ok) { c.innerHTML = `<div class="erro">${esc(res.erro)}</div>`; return; }
+  const ger = $('f-gerencia').value;
+  _incoerencias = (res.incoerencias || []).filter(x => !ger || x.gerencia === ger);
+  const ativos = _incoerencias.filter(x => x.situacao === 'INCOERENTE');
+  const contagem = {};
+  ativos.forEach(x => { const k = (x.tag ? x.tag + ': ' : '') + x.titulo; contagem[k] = (contagem[k] || 0) + 1; });
+  const topo = Object.entries(contagem).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const pessoas = [...new Set(_incoerencias.map(x => x.marcado_por_nome).filter(Boolean))].sort();
+  const tipos = [...new Set(_incoerencias.map(x => x.tag).filter(Boolean))].sort();
+  c.innerHTML = `<div class="bloco">
+    <h2><i class="ti ti-ban"></i> Achados marcados como incoerentes <small>${ativos.length} ativo(s), ${_incoerencias.length} no total</small></h2>
+    <div style="font-size:.8rem; color:var(--mudo); line-height:1.5; margin-bottom:10px;">Cada linha é um achado que o analista analisou e considerou fora de propósito neste processo, com a justificativa dele e a senha dele como confirmação. Um tipo de achado muito marcado costuma indicar uma regra do sistema que precisa de ajuste.</div>
+    ${topo.length ? `<div style="margin-bottom:12px;"><div style="font-size:.72rem; color:var(--mudo); text-transform:uppercase; margin-bottom:4px;">Tipos mais marcados</div>${topo.map(([k, n]) => `<span class="etq" style="margin:0 6px 6px 0;">${esc(k)}: ${n}</span>`).join('')}</div>` : ''}
+    <div class="filtros">
+      <div><label>Quem marcou</label><select id="fi-pessoa" onchange="filtrarIncoerentes()"><option value="">Todos</option>${pessoas.map(n => `<option>${esc(n)}</option>`).join('')}</select></div>
+      <div><label>Tipo</label><select id="fi-tipo" onchange="filtrarIncoerentes()"><option value="">Todos</option>${tipos.map(n => `<option>${esc(n)}</option>`).join('')}</select></div>
+      <div><label>Situação</label><select id="fi-situacao" onchange="filtrarIncoerentes()"><option value="">Todas</option><option value="INCOERENTE">Ativos</option><option value="REABERTO">Reabertos</option></select></div>
+      <div style="flex:1;"><label>Buscar</label><input id="fi-busca" placeholder="Achado, justificativa, processo ou unidade" oninput="filtrarIncoerentes()"></div>
+    </div><div id="lista-incoerentes"></div></div>`;
+  filtrarIncoerentes();
+}
+function filtrarIncoerentes() {
+  const pe = $('fi-pessoa').value, ti = $('fi-tipo').value, si = $('fi-situacao').value, b = $('fi-busca').value.trim().toLowerCase();
+  const lista = _incoerencias.filter(x => (!pe || x.marcado_por_nome === pe) && (!ti || x.tag === ti) && (!si || x.situacao === si)
+    && (!b || [x.titulo, x.justificativa, x.numero_sei, x.unidade, x.processo_titulo].join(' ').toLowerCase().includes(b)));
+  $('lista-incoerentes').innerHTML = lista.length ? `<div class="rolagem"><table class="tabela"><tr><th>Quando</th><th>Quem</th><th>Processo</th><th>Achado</th><th>Justificativa</th><th>Situação</th><th></th></tr>` +
+    lista.map(x => `<tr><td>${dataHora(x.marcado_em)}</td><td>${esc(x.marcado_por_nome)}</td>
+      <td><b>${esc(x.numero_sei || '(sem nº)')}</b><br>${esc(x.unidade)}</td>
+      <td>${x.tag ? `<span class="etq">${esc(x.tag)}</span><br>` : ''}${esc(x.titulo)}</td>
+      <td style="min-width:240px;">${esc(x.justificativa)}</td>
+      <td>${x.situacao === 'INCOERENTE' ? '<span class="etq azul">Ativo</span>' : `<span class="etq">Reaberto</span><br><span style="font-size:.72rem; color:var(--mudo);">por ${esc(x.reaberto_por_nome)} em ${dataHora(x.reaberto_em)}</span>`}</td>
+      <td>${x.situacao === 'INCOERENTE' ? `<button class="btn" onclick="reabrirIncoerenteGestao('${esc(x.id)}')" title="Faz o achado voltar para a tela do analista"><i class="ti ti-arrow-back-up"></i> Reabrir</button>` : ''}</td></tr>`).join('') + '</table></div>'
+    : '<div class="vazio">Nenhum achado marcado como incoerente com esses filtros.</div>';
+}
+async function reabrirIncoerenteGestao(id) {
+  if (!confirm('Reabrir este achado? Ele volta a aparecer na tela do analista.')) return;
+  const res = await api('achados/reabrir', { id });
+  if (!res.ok) { alert(res.erro || 'Não foi possível reabrir.'); return; }
+  telaIncoerentes();
+}
+</script>
+</body>
+</html>

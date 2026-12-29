@@ -1,29 +1,4 @@
-// ponte.js — faz o papel do antigo servidor do Google. As telas de Descontos e de Pareceres CTAI pedem dados com api('rota', {...});
-// aqui cada pedido vira uma leitura ou gravação no Supabase, e a resposta sai no mesmo formato de antes.
-var usuarioAtual = null;
-
-function escHtml(s) { return String(s === null || s === undefined ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
-function mostrarToast(mensagem, ms) {
-  var c = document.getElementById('toast-container');
-  if (!c) { c = document.createElement('div'); c.id = 'toast-container'; document.body.appendChild(c); }
-  var t = document.createElement('div'); t.className = 'toast-chegada'; t.setAttribute('role', 'status');
-  t.innerHTML = '<i class="ti ti-bell"></i><span>' + escHtml(mensagem) + '</span>'; c.appendChild(t);
-  requestAnimationFrame(function () { t.classList.add('visivel'); });
-  setTimeout(function () { t.classList.remove('visivel'); setTimeout(function () { t.remove(); }, 300); }, ms || 5000);
-}
-function pErro(e) {
-  var m = (e && (e.message || e.error_description)) || String(e || 'erro desconhecido');
-  if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Sem resposta do banco de dados. Confira a internet e tente de novo.';
-  if (/row-level security|permission denied/i.test(m)) return 'Seu acesso não permite esta ação.';
-  return m;
-}
-function pOk(r) { if (r.error) throw r.error; return r.data; }
-// O banco devolve no máximo 1.000 linhas por vez: busca em blocos até acabar.
-async function pTudo(montar) {
-  var out = [], n = 1000;
-  for (var i = 0; ; i += n) { var d = pOk(await montar().range(i, i + n - 1)); out = out.concat(d); if (d.length < n) return out; }
-}
-function pVazio(x) { return x === null || x === undefined ? '' : x; }
+// ponte/descontos.js — rotas das telas de Descontos e de Pareceres CTAI.
 function pChave(p) { return [String(p.unidade).trim().toLowerCase(), Number(p.ano), Number(p.trimestre)].join('|'); }
 var P_COLS = 'id,numero,ano_parecer,ano,trimestre,unidade,tipo_unidade,oss,contrato,sei_documento,sei_documento_numero,sei_processo,confere,problemas,sem_desconto,desc_producao,desc_qualidade,desc_total,arquivo,importado_em,perfis(nome)';
 function pParecer(p) {
@@ -43,9 +18,8 @@ function pFichaCampos(salvos) {
 }
 function pFichaMapa(campos) { return campos ? fichaMapa(campos) : fichaMapa([]); }
 function pMeses(ano, tri) { return [1, 2, 3].map(function (k) { return ano + '-' + String((+tri - 1) * 3 + k).padStart(2, '0'); }); }
-function pNorm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); }
 
-var ROTAS = {
+Object.assign(ROTAS, {
   // ---------- Pareceres da CTAI ----------
   'historico/listar': async function () {
     var ps = await pTudo(function () { return sb.from('pareceres').select(P_COLS).order('id'); });
@@ -70,7 +44,7 @@ var ROTAS = {
     for (var i = 0; i < b.pareceres.length; i++) {
       var r = Object.assign({}, b.pareceres[i]), b64 = r.pdf_base64; delete r.pdf_base64; delete r.texto_md;
       if (b64) {
-        var bytes = pBytes(b64), hash = await pSha(bytes), caminho = usuarioAtual.setor_id + '/' + hash + '.pdf';
+        var bytes = pBytes(b64), hash = await pSha(bytes), caminho = SESSAO.eu.setor_id + '/' + hash + '.pdf';
         var ja = pOk(await sb.from('pareceres').select('unidade,numero,ano,trimestre,ano_parecer').eq('pdf_hash', hash).limit(1))[0];
         if (ja && (pNorm(ja.unidade) !== pNorm(r.meta.unidade) || Number(ja.ano) !== Number(r.meta.ano) || Number(ja.trimestre) !== Number(r.meta.trimestre))) { rej.push(r.arquivo + ': este mesmo PDF já está no banco como ' + ja.unidade + ', ' + ja.trimestre + 'º tri/' + ja.ano); continue; }
         var up = await sb.storage.from('pareceres-pdf').upload(caminho, new Blob([bytes], { type: 'application/pdf' }), { upsert: false, contentType: 'application/pdf' });
@@ -110,8 +84,8 @@ var ROTAS = {
   },
   'descontos/parametros': async function () { return { parametros: pParametros(pOk(await sb.from('desconto_parametros').select('chave,valor,confirmado'))) }; },
   'descontos/parametros-salvar': async function (b) {
-    if (usuarioAtual.perfil !== 'admin') throw new Error('Só o administrador altera os parâmetros.');
-    pOk(await sb.from('desconto_parametros').upsert(b.parametros.map(function (p) { return { chave: p.chave, valor: String(p.valor), confirmado: p.confirmado === 'sim' ? 'sim' : 'nao', atualizado_por: usuarioAtual.id, atualizado_em: new Date().toISOString() }; })).select('chave'));
+    if (SESSAO.eu.perfil !== 'admin') throw new Error('Só o administrador altera os parâmetros.');
+    pOk(await sb.from('desconto_parametros').upsert(b.parametros.map(function (p) { return { chave: p.chave, valor: String(p.valor), confirmado: p.confirmado === 'sim' ? 'sim' : 'nao', atualizado_por: SESSAO.eu.id, atualizado_em: new Date().toISOString() }; })).select('chave'));
     return ROTAS['descontos/parametros']();
   },
   'descontos/ficha-obter': async function (b) {
@@ -119,7 +93,7 @@ var ROTAS = {
     return { campos: pFichaCampos(f && f.campos), contrato: (f && f.contrato) || '' };
   },
   'descontos/ficha-salvar': async function (b) {
-    pOk(await sb.from('contrato_fichas').upsert({ unidade_chave: pNorm(b.unidade), unidade: b.unidade, contrato: b.contrato || null, campos: b.campos, atualizado_por: usuarioAtual.id, atualizado_em: new Date().toISOString() }).select('unidade_chave'));
+    pOk(await sb.from('contrato_fichas').upsert({ unidade_chave: pNorm(b.unidade), unidade: b.unidade, contrato: b.contrato || null, campos: b.campos, atualizado_por: SESSAO.eu.id, atualizado_em: new Date().toISOString() }).select('unidade_chave'));
     return { campos: pFichaCampos(b.campos) };
   },
   // ---------- Fontes externas (CNES, SIH, SIA importados à mão) ----------
@@ -130,7 +104,7 @@ var ROTAS = {
     b.linhas.forEach(function (l) {
       var o = { fonte: String(l.fonte || '').trim(), cnes: String(l.cnes || '').trim(), competencia: String(l.competencia || '').trim(), chave: String(l.chave || '').trim() };
       if (!o.fonte || !o.cnes || !o.chave || !/^\d{4}-(0[1-9]|1[0-2])$/.test(o.competencia) || !/\d/.test(String(l.valor || ''))) { ig++; return; }
-      o.valor = num(l.valor); o.arquivo = b.arquivo || null; o.importado_por = usuarioAtual.id; o.importado_em = new Date().toISOString(); m[[o.fonte, o.cnes, o.competencia, o.chave].join('|')] = o;
+      o.valor = num(l.valor); o.arquivo = b.arquivo || null; o.importado_por = SESSAO.eu.id; o.importado_em = new Date().toISOString(); m[[o.fonte, o.cnes, o.competencia, o.chave].join('|')] = o;
     });
     var ls = Object.keys(m).map(function (k) { return m[k]; }); if (!ls.length) return { novos: 0, atualizados: 0, ignoradas: ig };
     var antes = (await sb.from('referencias_externas').select('*', { count: 'exact', head: true })).count || 0;
@@ -149,12 +123,4 @@ var ROTAS = {
     return { falta: falta };
   },
   'contratos/ler': async function () { throw new Error('A leitura automática do contrato no Drive ainda não está ligada nesta versão. Preencha a ficha à mão, com o contrato aberto.'); }
-};
-async function api(rota, corpo) {
-  if (!ROTAS[rota]) return { ok: false, erro: 'Função ainda não disponível nesta versão (' + rota + ').' };
-  try { return Object.assign({ ok: true }, await ROTAS[rota](corpo || {})); }
-  catch (e) {
-    if (typeof sb !== 'undefined' && usuarioAtual) { try { sb.from('erros').insert({ usuario_id: usuarioAtual.id, onde: rota, mensagem: pErro(e).slice(0, 300) }).then(function () {}, function () {}); } catch (x) { /* não atrapalha o uso */ } }
-    return { ok: false, erro: pErro(e) };
-  }
-}
+});

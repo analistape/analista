@@ -4,38 +4,131 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#1a1f24">
+  <meta name="description" content="Bancada digital de análise de processos SEI.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Analista">
   <title>Analista</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/mascote-analista.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/mascote-analista.png">
+
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
   <link rel="stylesheet" href="style.css">
+
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.5.1/mammoth.browser.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
 <body>
-  <div id="login-screen"><div class="login-box">
-    <div class="login-header"><h1><span>Analista</span></h1></div>
-    <div id="login-corpo"><p style="text-align:center;color:#6c757d;">Carregando…</p></div>
-  </div></div>
+  <div id="login-screen" data-modo="entrar">
+    <form class="login-box" onsubmit="event.preventDefault(); fazerLogin();">
+      <div class="login-header"><h1><span>Analista</span></h1></div>
+      <div class="form-group hidden" id="campo-nome"><label for="login-nome" style="color: #495057;">Seu nome completo</label><input type="text" id="login-nome" autocomplete="name"></div>
+      <div class="form-group" id="campo-email"><label for="login-usuario" style="color: #495057;">E-mail</label><input type="email" id="login-usuario" autocomplete="username" placeholder="nome@saude.pe.gov.br"></div>
+      <div class="form-group"><label for="login-senha" id="rotulo-senha" style="color: #495057;">Senha</label><input type="password" id="login-senha" autocomplete="current-password" placeholder="••••••••"></div>
+      <button class="btn btn-primary" id="btn-entrar" style="width: 100%; padding: 12px; font-size: 1rem; margin-top: 10px;"><i class="ti ti-login-2"></i> Acessar Bancada</button>
+      <div id="login-error" class="alert alert-danger hidden" role="alert" style="margin-top: 15px; text-align: center;"></div>
+      <div id="login-atalhos" style="display:flex; justify-content:space-between; margin-top:14px;">
+        <button type="button" class="link-login" id="btn-modo" onclick="trocarModoLogin()">Pedir acesso</button>
+        <button type="button" class="link-login" onclick="esqueciSenha()">Esqueci a senha</button>
+      </div>
+    </form>
+  </div>
+
   <div id="app" class="hidden">
     <aside id="sidebar">
-      <div class="logo" style="padding:20px 20px 10px;"><h1 style="font-size:1.4rem;"><span style="color:var(--action-amber);">Analista</span></h1></div>
+      <div class="sidebar-header"><h1><span>Analista</span></h1></div>
+      <div id="area-alertas-sidebar" style="padding:6px 6px 2px;"></div>
+      <div class="user-info">
+        <strong id="sidebar-nome">Nome do Analista</strong>
+        <span id="sidebar-gerencia" style="display:block; margin-bottom:5px;">Setor / Gerência</span>
+        <span id="sidebar-email" style="font-size:0.75rem;">usuario@pe.gov.br</span>
+      </div>
+
       <nav>
-        <a href="#descontos" id="nav-descontos"><i class="ti ti-receipt-2"></i> Descontos</a>
-        <a href="#pareceres" id="nav-pareceres"><i class="ti ti-database"></i> Pareceres CTAI</a>
-        <a href="#usuarios" id="nav-usuarios" style="display:none;"><i class="ti ti-shield-cog"></i> Usuários</a>
+        <a href="#" id="nav-panorama" onclick="showView('dashboard','panorama'); return false;">
+          <i class="ti ti-layout-dashboard"></i> Painel Geral
+        </a>
+        <a href="#" id="nav-entrada" class="active" onclick="showView('dashboard','entrada'); return false;">
+          <i class="ti ti-inbox"></i> Caixa de Entrada
+          <span id="badge-entrada" style="float:right; background:rgba(255,255,255,0.15); padding:1px 7px; border-radius:10px; font-size:0.72rem;"></span>
+        </a>
+        <a href="#" id="nav-andamento" onclick="showView('dashboard','andamento'); return false;">
+          <i class="ti ti-loader"></i> Em Andamento
+          <span id="badge-andamento" style="float:right; background:rgba(255,255,255,0.15); padding:1px 7px; border-radius:10px; font-size:0.72rem;"></span>
+        </a>
+        <a href="#" id="nav-concluidos" onclick="showView('dashboard','concluidos'); return false;">
+          <i class="ti ti-archive"></i> Concluídos
+        </a>
+        <a href="#" id="nav-novo" onclick="showView('novo'); return false;" style="margin-top:10px; border-top:1px solid rgba(255,255,255,0.1); padding-top:12px;">
+          <i class="ti ti-file-import"></i> Importar Processo
+        </a>
+        <a href="#" id="nav-admin" onclick="showView('admin'); return false;" style="display:none;">
+          <i class="ti ti-shield-cog"></i> Administração
+        </a>
+        <a href="#" id="nav-descontos" onclick="showView('descontos'); return false;">
+          <i class="ti ti-receipt-2"></i> Descontos
+        </a>
+        <a href="#" id="nav-historico" onclick="showView('historico'); return false;">
+          <i class="ti ti-database"></i> Pareceres CTAI
+        </a>
+        <a href="#" id="nav-relato" onclick="showView('relato'); return false;">
+          <i class="ti ti-route"></i> Meu trabalho
+          <span id="badge-relato" style="display:none;"></span>
+        </a>
+              <a href="#" id="nav-mensageiro" onclick="toggleMensageiro(); return false;">
+          <i class="ti ti-message-circle"></i> Mensageiro
+        </a>
+        <div id="painel-mensageiro" style="display:none; margin:4px 12px 8px; background:rgba(255,255,255,0.04); border-radius:6px; border:1px solid rgba(255,255,255,0.08);">
+          <div id="msg-lista-contatos" style="max-height:220px; overflow-y:auto; padding:4px 0;"></div>
+          <div id="msg-conversa" style="display:none;">
+            <div style="display:flex; align-items:center; gap:6px; padding:6px 8px; border-bottom:1px solid rgba(255,255,255,0.08);">
+              <a href="#" onclick="voltarListaContatos(); return false;" style="display:inline; padding:0; border:none; color:#adb5bd;" title="Voltar"><i class="ti ti-arrow-left"></i></a>
+              <strong id="msg-conversa-nome" style="font-size:0.78rem; color:#f8f9fa;"></strong>
+            </div>
+            <div id="msg-historico" style="max-height:220px; overflow-y:auto; display:flex; flex-direction:column; gap:6px; padding:8px;"></div>
+            <div style="display:flex; gap:4px; padding:6px 8px; border-top:1px solid rgba(255,255,255,0.08);">
+              <input type="text" id="msg-input" placeholder="Mensagem..." onkeydown="if(event.key==='Enter') enviarMensagem()" style="flex:1; min-width:0; padding:5px 8px; border-radius:4px; border:none; font-size:0.78rem;">
+              <button class="btn btn-sm btn-primary" onclick="enviarMensagem()" title="Enviar"><i class="ti ti-send"></i></button>
+            </div>
+          </div>
+        </div>
       </nav>
-      <div id="rodape" style="padding:12px 18px;font-size:0.74rem;color:#adb5bd;border-top:1px solid rgba(255,255,255,0.1);line-height:1.6;"></div>
+
+      <!-- A caixa flutuante de "Encaminhados" é injetada aqui pelo app.js (função
+           atualizarContagensSidebar) — só aparece quando há algo pra acompanhar,
+           e some sozinha quando não houver nada. Não precisa de HTML fixo. -->
+
+      <!-- "Motor de IA" fica separado da navegação do dia a dia — configurado uma
+           única vez, não precisa competir por atenção com o resto do menu. -->
+      <div id="area-config" style="margin-top:auto; padding:0 16px;">
+        <a href="#" id="nav-config" onclick="showView('config'); return false;" style="display:flex; align-items:center; gap:8px; padding:8px 0; font-size:0.8rem; opacity:0.7; text-decoration:none; color:inherit; border-top:1px solid rgba(255,255,255,0.1);">
+          <i class="ti ti-cpu"></i> Motor de IA
+        </a>
+      </div>
+
+      <div class="ai-status"><div id="ai-dot" class="ai-dot off"></div><span id="ai-status-txt">Verificando IA...</span></div>
     </aside>
+
     <main id="main-content">
-      <header><h2 id="page-title"></h2><div class="header-acoes"><button class="btn btn-secondary btn-sm" id="b-sair"><i class="ti ti-logout"></i> Sair</button></div></header>
+      <header>
+        <button type="button" id="btn-menu" aria-label="Abrir o menu" onclick="document.getElementById('app').classList.toggle('menu-aberto')"><i class="ti ti-menu-2"></i></button>
+        <h2 id="page-title">Caixa de Entrada</h2>
+        <div class="header-acoes">
+          <button id="pill-relato" class="prazo-pill" style="display:none;" onclick="showView('relato')"></button>
+          <button class="btn btn-secondary btn-sm" onclick="logout()"><i class="ti ti-logout"></i> Sair</button>
+        </div>
+      </header>
       <section id="content"></section>
     </main>
   </div>
-  <script src="ponte.js"></script>
+  <script src="ponte/nucleo.js"></script>
+  <script src="ponte/processos.js"></script>
+  <script src="ponte/descontos.js"></script>
+  <script src="app.js"></script>
   <script src="descontos/descontos.js"></script>
   <script src="descontos/historico.js"></script>
   <script src="descontos/hist_pdf.js"></script>
@@ -43,6 +136,9 @@
   <script src="descontos/desc_panorama.js"></script>
   <script src="descontos/relatorio.js"></script>
   <script src="descontos/contratos_drive.js"></script>
-  <script src="app.js"></script>
+  <script src="encaminhar.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  </script>
 </body>
 </html>

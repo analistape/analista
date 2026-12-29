@@ -19,7 +19,7 @@ revoke execute on function public.registrar(text,bigint,text,text) from public, 
 -- O navegador só registra eventos próprios dele, sempre com "APP:" na frente, ou entrada, saída e consultas da Gestão.
 create or replace function public.registrar_evento(p_acao text, p_processo bigint default null, p_detalhes text default null, p_app text default 'analista') returns void language plpgsql security definer set search_path = public as $$
 begin
-  if p_acao = 'ABRIU_PROCESSO' and exists (select 1 from atividades where usuario_id = auth.uid() and acao = p_acao and processo_id = p_processo and criado_em > now() - interval '10 minutes') then return; end if;
+  if p_acao in ('ABRIU_PROCESSO','ENTROU') and exists (select 1 from atividades where usuario_id = auth.uid() and acao = p_acao and processo_id is not distinct from p_processo and criado_em > now() - interval '10 minutes') then return; end if;
   perform registrar(case when p_acao in ('ENTROU','SAIU','ABRIU_PROCESSO') or p_acao like 'GESTAO\_VIU\_%' then p_acao else 'APP: ' || left(p_acao, 60) end, p_processo, p_detalhes, left(p_app, 20));
 end $$;
 
@@ -295,3 +295,7 @@ do $$ declare f text; begin
 end $$;
 revoke all on all tables in schema public from anon;
 grant select on public.processos_resumo to authenticated;
+
+-- Última atividade de cada pessoa, para o painel da Gestão (a segurança da tabela de registro continua valendo).
+create or replace view public.ultima_atividade with (security_invoker = true) as select usuario_id, max(criado_em) as quando from public.atividades group by usuario_id;
+grant select on public.ultima_atividade to authenticated;
