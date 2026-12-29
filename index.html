@@ -1,19 +1,47 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1a1f24">
   <title>Analista</title>
-  <meta name="theme-color" content="#0b5c6b">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/mascote-analista.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/mascote-analista.png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
   <link rel="stylesheet" href="style.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.5.1/mammoth.browser.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
 <body>
-  <div id="app"><p class="carregando">Carregando…</p></div>
-  <script src="lib/leitor.js"></script>
+  <div id="login-screen"><div class="login-box">
+    <div class="login-header"><h1><span>Analista</span></h1></div>
+    <div id="login-corpo"><p style="text-align:center;color:#6c757d;">Carregando…</p></div>
+  </div></div>
+  <div id="app" class="hidden">
+    <aside id="sidebar">
+      <div class="logo" style="padding:20px 20px 10px;"><h1 style="font-size:1.4rem;"><span style="color:var(--action-amber);">Analista</span></h1></div>
+      <nav>
+        <a href="#descontos" id="nav-descontos"><i class="ti ti-receipt-2"></i> Descontos</a>
+        <a href="#pareceres" id="nav-pareceres"><i class="ti ti-database"></i> Pareceres CTAI</a>
+        <a href="#usuarios" id="nav-usuarios" style="display:none;"><i class="ti ti-shield-cog"></i> Usuários</a>
+      </nav>
+      <div id="rodape" style="padding:12px 18px;font-size:0.74rem;color:#adb5bd;border-top:1px solid rgba(255,255,255,0.1);line-height:1.6;"></div>
+    </aside>
+    <main id="main-content">
+      <header><h2 id="page-title"></h2><div class="header-acoes"><button class="btn btn-secondary btn-sm" id="b-sair"><i class="ti ti-logout"></i> Sair</button></div></header>
+      <section id="content"></section>
+    </main>
+  </div>
+  <script src="ponte.js"></script>
+  <script src="descontos/descontos.js"></script>
+  <script src="descontos/historico.js"></script>
+  <script src="descontos/hist_pdf.js"></script>
+  <script src="descontos/desc_banco.js"></script>
+  <script src="descontos/desc_panorama.js"></script>
+  <script src="descontos/contratos_drive.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -1,1 +1,1 @@
-{"name":"Analista","short_name":"Analista","start_url":"./","display":"standalone","background_color":"#0b5c6b","theme_color":"#0b5c6b","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}
+{"name":"Analista","short_name":"Analista","start_url":"./","display":"standalone","background_color":"#1a1f24","theme_color":"#1a1f24","icons":[{"src":"icons/mascote-analista.png","sizes":"any","type":"image/png","purpose":"any"}]}
