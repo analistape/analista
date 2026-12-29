@@ -2,7 +2,7 @@
 // A chave abaixo é pública por desenho: quem protege os dados é a segurança por linha (RLS) do banco.
 var SUPA_URL = 'https://fztodtncbdqwsasxskkm.supabase.co';
 var SUPA_KEY = 'sb_publishable_Hkc9vJoWy4OQ6Ys-oo2dtA_kHY5jCPU';
-var VERSAO = '0.3 (29/12/2026)';
+var VERSAO = '0.4 (29/12/2026)';
 var sb = window.__SB__ || supabase.createClient(SUPA_URL, SUPA_KEY);
 if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
 
