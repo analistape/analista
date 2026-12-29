@@ -133,6 +133,8 @@ window.onload = () => {
   window.name = 'sei_analista';
   _iniciarVigiaDeVersao();
   _iniciarSessao();
+  // No celular, tocar fora do menu fecha o menu.
+  document.getElementById('main-content').addEventListener('click', e => { if (!e.target.closest('#btn-menu')) document.getElementById('app').classList.remove('menu-aberto'); });
   verificarIA();
   injetarMarcaDagua();
   injetarBotaoSobre();
@@ -1424,7 +1426,7 @@ async function fixarEvidenciaDaMemoria(id) {
   }
 }
 
-// Abre pelo código interno (id). O número SEI só serve de plano B: na planilha ele pode virar número ou data.
+// Abre pelo código interno (id). O número SEI só serve de plano B, porque pode se repetir.
 async function abrirProcesso(identificador) {
   if (window._achadosSel && window._achadosSel.size) { window._achadosSel.clear(); const b = document.getElementById('barra-sel-achados'); if (b) b.remove(); }
   const content = document.getElementById('content');
@@ -1433,6 +1435,7 @@ async function abrirProcesso(identificador) {
   const resProc = await api('processos/obter', isNaN(identificador) ? { numero_sei: identificador } : { id: identificador });
   if (!resProc.ok) { content.innerHTML = `<div class="alert alert-danger">Processo não encontrado: ${escHtml(resProc.erro || '')}</div>`; return; }
   processoAtual = resProc.processo;
+  document.getElementById('page-title').textContent = 'Análise do processo';
   if (window._cobProcessoId !== processoAtual.id) { window._filtroSetores = new Set(); window._cobChecagem = null; window._ultimaChecagemSalva = null; window._cobProcessoId = processoAtual.id; }
   // Registra que o destinatário abriu o processo (aparece como "Visto" para quem encaminhou)
   api('processos/marcar-lido', { processo_id: processoAtual.id }, { fundo: true }).catch(() => {});
@@ -1509,6 +1512,7 @@ async function abrirProcesso(identificador) {
           <button class="btn-aux btn-aux-icone" onclick="modalImportarVersaoAssinada('processo')" title="Importar versão assinada (SEI)" aria-label="Importar versão assinada (SEI)"><i class="ti ti-file-check"></i></button>
         </div>
         <div class="proc-acoes-fluxo">
+          ${_ultimaTramitacaoRecebida && processoAtual.responsavel_atual === usuarioAtual.email && processoAtual.status !== 'Concluído' ? `<button class="btn-fluxo btn-fluxo-neutro" onclick="devolverProcesso()" title="Devolver a quem encaminhou"><i class="ti ti-arrow-back-up"></i> Devolver</button>` : ''}
           <button class="btn-fluxo btn-fluxo-neutro" onclick="modalEncaminhar()"><i class="ti ti-share"></i> Encaminhar</button>
           <button class="btn-fluxo btn-fluxo-finalizar" onclick="finalizarProcesso()"><i class="ti ti-check"></i> Finalizar</button>
           <span id="btn-status-processo"></span>
@@ -3586,7 +3590,7 @@ async function _gaocgUnidades() {
   const c = window._gaocgCache;
   if (c && Date.now() - c.t < 600000) return c.lista;
   const r = await api('gaocg/unidades', {}, { timeoutMs: 60000 });
-  if (!r || r.ok === false) throw new Error((r && r.erro) || 'sem resposta do servidor');
+  if (!r || r.ok === false) throw Object.assign(new Error((r && r.erro) || 'sem resposta do banco'), { naoLigado: !!(r && r.nao_ligado) });
   window._gaocgCache = { t: Date.now(), lista: r.unidades || [] };
   return window._gaocgCache.lista;
 }
@@ -3696,7 +3700,8 @@ async function rodarRaioX(automatica = false) {
       achadosGaocg = g.cards;
       _fonteEstado('gaocg', g.estado, g.texto);
     } catch (eG) {
-      _fonteEstado('gaocg', 'aviso', 'Cadastro indisponível: ' + String(eG.message || eG).slice(0, 140) + '. A checagem seguiu sem esta fonte.');
+      if (eG.naoLigado) _fonteEstado('gaocg', 'off', eG.message);
+      else _fonteEstado('gaocg', 'aviso', 'Cadastro indisponível: ' + String(eG.message || eG).slice(0, 140) + '. A checagem seguiu sem esta fonte.');
     }
     // O que não depende da IA aparece já, enquanto ela ainda trabalha.
     const _jaPronto = [...achadosIntegridade, ...achadosGaocg, ...achadosCodigo];
@@ -3736,6 +3741,8 @@ async function rodarRaioX(automatica = false) {
               if (a.cep?.length) bloco += 'CEP:\n' + a.cep.map(v => `  • ${v.valor}`).join('\n') + '\n';
               return bloco;
             }).join('\n');
+        } else if (resHist.nao_ligado) {
+          _fonteEstado('drive', 'off', resHist.erro);
         } else if (resHist.ok && !resHist.encontrado) {
           _fonteEstado('drive', 'aviso', `Nenhum arquivo encontrado para "${p.unidade}"`);
         } else {

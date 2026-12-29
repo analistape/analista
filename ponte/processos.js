@@ -195,14 +195,14 @@ Object.assign(ROTAS, {
   'normas/buscar-por-unidade': async b => {
     const total = await sb.from('documentos').select('id', { count: 'exact', head: true }).eq('status', 'ativo');
     if (total.error) throw total.error;
-    if (!total.count) throw new Error('o acervo de contratos ainda não foi carregado nesta versão. A checagem seguiu sem esta fonte.');
+    if (!total.count) pNaoLigado('O acervo de contratos ainda não foi carregado nesta versão. A checagem seguiu sem ele.');
     const alvo = pNorm(pExige(b.unidade, 'Informe a unidade.')), palavras = alvo.split(' ').filter(p => p.length > 2);
     const achou = (await pTudo(() => sb.from('documentos').select('id,titulo,nome_arquivo').eq('status', 'ativo').order('data_documento', { ascending: false, nullsFirst: false }).order('id'))).filter(d => { const n = pNorm([d.titulo, d.nome_arquivo].join(' ')); return palavras.length && palavras.every(p => n.includes(p)); }).slice(0, 3);
     const arquivos = [];
     for (const d of achou) { const t = (await pTudo(() => sb.from('documento_texto').select('texto,pagina').eq('documento_id', d.id).order('pagina'))).map(x => x.texto).join('\n'); arquivos.push({ nome: d.titulo || d.nome_arquivo, valores: extrairValoresMonetarios(t), datas: extrairDatas(t), cep: extrairCEPs(t) }); }
     return { encontrado: arquivos.length > 0, arquivos };
   },
-  'gaocg/unidades': async () => { throw new Error('o cadastro do GAOCG ainda não está ligado a esta versão.'); },
+  'gaocg/unidades': async () => pNaoLigado('O cadastro do GAOCG ainda não está ligado a esta versão. A checagem seguiu sem ele.'),
   'encaminhar/destinos': async () => ({ ativo: false, destinos: [] })
 });
 const SERVICOS_IA = { deepseek: 'DeepSeek', gemini: 'Gemini', groq: 'Groq', kimi: 'Kimi', openrouter: 'OpenRouter' };

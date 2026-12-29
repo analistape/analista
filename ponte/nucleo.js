@@ -31,6 +31,9 @@ function pExige(v, msg) { if (v === undefined || v === null || v === '') throw n
 // Confere que a gravação atingiu alguma linha (a segurança do banco ignora em silêncio o que a pessoa não pode mudar).
 function pMudou(r, msg) { const d = pOk(r); if (!d || !d.length) throw new Error(msg || 'Seu acesso não permite esta ação.'); return d; }
 
+// Fonte que ainda não foi ligada a esta versão: a tela mostra isso como aviso, não como falha.
+function pNaoLigado(msg) { throw Object.assign(new Error(msg), { naoLigado: true }); }
+
 // ---------- Pessoas: o banco usa um código interno; as telas usam o e-mail ----------
 async function pCarregarPessoas() {
   const m = {};
@@ -61,6 +64,7 @@ async function pPedir(rota, corpo) {
   if (!ROTAS[rota]) return { ok: false, erro: 'Função ainda não disponível nesta versão (' + rota + ').' };
   try { return Object.assign({ ok: true }, await ROTAS[rota](corpo || {})); }
   catch (e) {
+    if (e && e.naoLigado) return { ok: false, nao_ligado: true, erro: e.message };
     if (/JWT expired|invalid JWT|PGRST30[13]/i.test((e && (e.code + ' ' + e.message)) || '')) return { ok: false, sessao_expirada: true, erro: 'Sua sessão expirou. Entre de novo.' };
     if (SESSAO.eu && rota !== 'log/registrar') sb.from('erros').insert({ usuario_id: SESSAO.eu.id, onde: rota, mensagem: pErro(e).slice(0, 300) }).then(() => {}, () => {});
     return { ok: false, erro: pErro(e) };

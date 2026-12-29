@@ -122,5 +122,5 @@ Object.assign(ROTAS, {
     }
     return { falta: falta };
   },
-  'contratos/ler': async function () { throw new Error('A leitura automática do contrato no Drive ainda não está ligada nesta versão. Preencha a ficha à mão, com o contrato aberto.'); }
+  'contratos/ler': async function () { pNaoLigado('A leitura automática do contrato no Drive ainda não está ligada nesta versão. Preencha a ficha à mão, com o contrato aberto.'); }
 });

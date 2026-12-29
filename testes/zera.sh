@@ -1,0 +1,2 @@
+cd /home/claude/t; psql -h /tmp -p 5544 -U postgres -d a -q -c "set client_min_messages=error; truncate pareceres,descontos,contrato_fichas,desconto_parametros,referencias_externas,erros,atividades,processos,mensagens,relatos,relatos_perfil,avisos_leitura,medidas_leitura,chaves_ia,documentos restart identity cascade; update perfis set ativo=false, menus='{}' where email='fora@t'"
+pkill -f srv.js; (setsid nohup node srv.js >srv.log 2>&1 &); sleep 1
