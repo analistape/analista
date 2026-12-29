@@ -337,3 +337,31 @@ header h2 { font-size: 1.3rem; color: var(--text-dark); font-weight: 600; margin
 #toast-container { position: fixed; right: 20px; bottom: 20px; z-index: 3000; display: flex; flex-direction: column; gap: 8px; max-width: min(380px, calc(100vw - 40px)); }
 .toast-chegada { display: flex; gap: 10px; align-items: flex-start; background: #1a1d20; color: #f8f9fa; padding: 12px 16px; border-radius: 8px; border-left: 4px solid var(--action-amber); font-size: 0.86rem; line-height: 1.4; box-shadow: 0 6px 20px rgba(0,0,0,0.25); opacity: 0; transform: translateY(8px); transition: opacity 0.25s, transform 0.25s; }
 .toast-chegada.visivel { opacity: 1; transform: none; }
+
+/* === PAINEL GERAL: barras clicáveis, filtros e detalhamento === */
+.dpan-lin { display: grid; gap: 10px; align-items: center; font-size: 0.82rem; padding: 4px 6px; width: 100%; text-align: left; background: none; border: 0; border-radius: 6px; color: inherit; }
+.dpan-cl { cursor: pointer; }
+.dpan-cl:hover { background: #eef3fa; }
+.dpan-cl:focus-visible, .dpan-cel:focus-visible { outline: 2px solid #1c6dd0; outline-offset: 1px; }
+.dpan-rot { color: #343a40; line-height: 1.3; overflow-wrap: anywhere; }
+.dpan-rot small { display: block; font-size: 0.7rem; color: #6c757d; }
+.dpan-trilho { display: block; background: #f1f3f5; border-radius: 0 4px 4px 0; height: 14px; }
+.dpan-trilho span { display: block; height: 14px; border-radius: 0 4px 4px 0; }
+.dpan-val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.dpan-cel { background: none; border: 0; color: inherit; font: inherit; cursor: pointer; padding: 0; }
+.dpan-cel:hover { text-decoration: underline; }
+.dpan-dica { font-size: 0.8rem; color: #495057; margin-bottom: 10px; }
+.dpan-filtros { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 14px; background: #fff; border: 1px solid #dee2e6; border-radius: 8px; padding: 10px 12px; }
+.dpan-filtros label { font-size: 0.72rem; color: #495057; display: flex; flex-direction: column; gap: 3px; min-width: 130px; max-width: 280px; }
+.dpan-filtros select, .dpan-filtros input { padding: 7px; font-size: 0.84rem; border: 1px solid #ced4da; border-radius: 5px; background: #fff; width: 100%; }
+.dpan-fundo { position: fixed; inset: 0; background: rgba(0,0,0,0.35); z-index: 2000; }
+#dpan-det aside { position: fixed; top: 0; right: 0; bottom: 0; width: min(780px, 100vw); background: #f8f9fa; z-index: 2001; display: flex; flex-direction: column; box-shadow: -8px 0 30px rgba(0,0,0,0.2); outline: none; }
+.dpan-det-topo { display: flex; justify-content: space-between; padding: 12px 18px; background: #fff; border-bottom: 1px solid #dee2e6; }
+.dpan-det-corpo { overflow-y: auto; padding: 18px; }
+.dpan-det-corpo h3 { font-size: 1.1rem; line-height: 1.35; }
+.dpan-det-corpo h4 { font-size: 0.9rem; margin: 20px 0 8px; }
+.dpan-det-sub { font-size: 0.8rem; color: #6c757d; margin: 2px 0 12px; }
+.dpan-det-num { display: flex; gap: 26px; flex-wrap: wrap; margin-bottom: 14px; }
+.dpan-det-num strong { display: block; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.dpan-det-num span { font-size: 0.76rem; color: #6c757d; }
+@media (max-width: 760px) { .dpan-filtros label { flex: 1 1 45%; min-width: 0; } .dpan-lin { font-size: 0.78rem; gap: 6px; } }

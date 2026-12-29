@@ -2,7 +2,7 @@
 // A chave abaixo é pública por desenho: quem protege os dados é a segurança por linha (RLS) do banco.
 var SUPA_URL = 'https://fztodtncbdqwsasxskkm.supabase.co';
 var SUPA_KEY = 'sb_publishable_Hkc9vJoWy4OQ6Ys-oo2dtA_kHY5jCPU';
-var VERSAO = '0.2 (29/12/2026)';
+var VERSAO = '0.3 (29/12/2026)';
 var sb = window.__SB__ || supabase.createClient(SUPA_URL, SUPA_KEY);
 if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
 
@@ -34,7 +34,7 @@ async function abrirSessao(user) {
   if (!r.data.ativo || !(podeDescontos())) { caixaLogin('<p style="font-size:0.9rem;line-height:1.5;">Seu pedido foi recebido. O administrador precisa liberar o seu acesso.</p><button class="btn btn-secondary" onclick="sair()">Sair</button>'); return; }
   el('login-screen').classList.add('hidden'); el('app').classList.remove('hidden');
   el('nav-usuarios').style.display = usuarioAtual.perfil === 'admin' ? '' : 'none';
-  el('rodape').innerHTML = escHtml(usuarioAtual.nome) + '<br>Versão ' + VERSAO + '<br>Desenvolvido por Cleuton Vieira';
+  el('rodape').innerHTML = escHtml(usuarioAtual.nome) + '<br>Versão ' + VERSAO + '<br>© 2026 SES-PE — DGMCG/GGPCG<br>Desenvolvido por Cleuton Vieira<br>Colaboração: Yasmim Moraes';
   _telaAtual = ''; navegar();
 }
 async function sair() { if (typeof DESC !== 'undefined' && DESC._sujo && !confirm('Há alterações não salvas. Sair mesmo assim?')) return; if (typeof DESC !== 'undefined') DESC._sujo = false; await sb.auth.signOut(); location.hash = ''; location.reload(); }
@@ -43,7 +43,7 @@ function navegar() {
   var t = location.hash.replace('#', ''); if (!TELAS[t] || (t === 'usuarios' && usuarioAtual.perfil !== 'admin')) t = 'descontos';
   if (t === _telaAtual) return;
   if (DESC._sujo && _telaAtual === 'descontos') { if (!confirm('Há alterações não salvas no desconto aberto. Sair mesmo assim?')) { location.hash = 'descontos'; return; } DESC._sujo = false; }
-  _telaAtual = t; DBANCO.lista = null; DPAN.ach = null; DPAN.det = null;
+  _telaAtual = t; DBANCO.lista = null; DPAN.ach = null; dpanDetFechar();
   Object.keys(TELAS).forEach(function (k) { el('nav-' + k).classList.toggle('active', k === t); });
   el('page-title').textContent = TELAS[t][0]; TELAS[t][1]();
 }
