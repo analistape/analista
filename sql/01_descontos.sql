@@ -114,12 +114,12 @@ begin
     confere=coalesce((p->>'confere')::boolean,false), problemas=nullif(array_to_string(array(select jsonb_array_elements_text(coalesce(p->'problemas','[]'))),E'\n'),''),
     sem_desconto=coalesce((p->>'sem_desconto')::boolean,false), origem=case when p->>'origem'='pdf' then 'pdf' else 'docx' end,
     desc_producao=coalesce((t->>'producao')::numeric,0), desc_qualidade=coalesce((t->>'qualidade')::numeric,0), desc_total=coalesce((t->>'total')::numeric,0),
-    arquivo=p->>'arquivo', resultados=coalesce(p->'resultados','[]'), pdf_path=coalesce(p->>'pdf_path',pdf_path), pdf_hash=coalesce(p->>'pdf_hash',pdf_hash), importado_por=auth.uid(), importado_em=now() where id=v_id;
+    arquivo=p->>'arquivo', resultados=coalesce(p->'resultados','[]'), pdf_path=coalesce(p->>'pdf_path',pdf_path), pdf_hash=coalesce(p->>'pdf_hash',pdf_hash), importado_por=auth.uid(), importado_em=clock_timestamp() where id=v_id;
   insert into parecer_texto(parecer_id,pagina,texto) select v_id,e.o::int,e.t from jsonb_array_elements_text(coalesce(p->'paginas_texto','[]')) with ordinality e(t,o);
   insert into parecer_apontamentos(parecer_id,tabela,tipo,indicador,periodo,pct_desconto,valor)
     select v_id,x.tabela,x.tipo,coalesce(x.indicador,'(indicador não identificado)'),x.periodo,x.pct_desconto,coalesce(x.valor,0) from jsonb_to_recordset(coalesce(p->'apontamentos','[]')) as x(tabela text,tipo text,indicador text,periodo text,pct_desconto numeric,valor numeric);
   insert into parecer_notas(parecer_id,tipo,texto) select v_id,x.tipo,x.texto from jsonb_to_recordset(coalesce(p->'notas','[]')) as x(tipo text,texto text) where x.texto is not null;
-  insert into atividades(usuario_id,setor_id,acao,detalhe) values (auth.uid(),v_setor,case when v_novo then 'Importou parecer' else 'Substituiu parecer' end,jsonb_build_object('parecer',(m->>'numero')||'/'||(m->>'ano_parecer'),'unidade',m->>'unidade'));
+  -- o registro de atividades é feito por gatilho (02_analista.sql)
   return jsonb_build_object('id',v_id,'novo',v_novo);
 end $$;
 revoke execute on function public.salvar_desconto(jsonb,jsonb), public.guardar_parecer(jsonb) from public, anon;
