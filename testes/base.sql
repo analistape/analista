@@ -20,7 +20,7 @@ create table public.processo_documentos(id bigint generated always as identity p
 create table public.movimentacoes(id bigint generated always as identity primary key,processo_id bigint not null references processos(id) on delete cascade,de_usuario uuid references perfis(id),para_usuario uuid references perfis(id),caixa text,em timestamptz not null default now());
 create table public.mensagens(id bigint generated always as identity primary key,de_usuario uuid not null references perfis(id),para_usuario uuid not null references perfis(id),processo_id bigint,texto text not null,lida boolean not null default false,em timestamptz not null default now());
 create table public.notas(id bigint generated always as identity primary key,processo_id bigint references processos(id) on delete cascade,achado_id bigint,usuario_id uuid references perfis(id),texto text not null,em timestamptz not null default now());
-create table public.documentos(id bigint generated always as identity primary key,titulo text,nome_arquivo text,status text default 'ativo');
+create table public.documentos(id bigint generated always as identity primary key,data_documento date,titulo text,nome_arquivo text,status text default 'ativo');
 create table public.documento_texto(id bigint generated always as identity primary key,documento_id bigint references documentos(id),pagina int,texto text);
 create policy cad_ler on setores for select to authenticated using(true); create policy cad_adm on setores for all to authenticated using(eh_admin()) with check(eh_admin());
 create policy proc_setor on processos for all to authenticated using(eh_admin()) with check(eh_admin()); create policy not_setor on notas for all to authenticated using(true);

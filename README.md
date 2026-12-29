@@ -1,9 +1,15 @@
-# Analista
+# Analista (SES-PE, DGMCG/GGPCG)
 
-App único (Analista + CTAI + Descontos) sobre banco Supabase "Analista HUB SP".
+Bancada de análise de processos de Contratos de Gestão. Site estático (GitHub Pages) com banco no Supabase; não há etapa de compilação.
 
-- `index.html`, `app.js`, `style.css` — o app (sem build; abre direto no navegador / GitHub Pages).
-- `lib/leitor.js` — leitor dos Pareceres Técnicos da CTAI em PDF (conferência de contas).
-- `test/` — `node test/leitor.test.js <pasta de PDFs>` e `node test/ui.test.js <pasta de PDFs>` (precisa de playwright e pdfjs-dist).
+| Onde | O que é |
+|---|---|
+| `index.html`, `app.js`, `encaminhar.js`, `style.css` | Bancada |
+| `descontos/` | Descontos, Pareceres CTAI e relatório em PDF |
+| `gestao/` | Administração |
+| `ponte/` | Ligação das telas com o Supabase |
+| `sql/` | Estrutura do banco, na ordem dos números |
+| `testes/` | Testes de ponta a ponta com banco de teste |
+| `MUDANCAS.md` | Registro de mudanças |
 
-Segurança: a chave do Supabase no `app.js` é pública por desenho; os dados são protegidos pela segurança por linha (RLS) do banco.
+Desenvolvido por Cleuton Vieira. Colaboração: Yasmim Moraes. © 2026 SES-PE.

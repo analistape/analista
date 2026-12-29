@@ -342,54 +342,50 @@ async function _entrarComConta(conta) {
 
 // Entrada depois que o cadastro foi aceito.
 async function _entrarComResposta(res) {
-  {
-    {
-      SESSAO_ABERTA = true;
-      document.getElementById('login-senha').value = '';
-      document.getElementById('login-error')?.classList.add('hidden');
-      const mesmaPessoa = usuarioAtual && String(usuarioAtual.email).toLowerCase() === String(res.usuario.email).toLowerCase();
-      const eraReentrada = _sessaoExpiradaAviso && mesmaPessoa;
-      _sessaoExpiradaAviso = false;
-      fecharModal();
+  SESSAO_ABERTA = true;
+  document.getElementById('login-senha').value = '';
+  document.getElementById('login-error')?.classList.add('hidden');
+  const mesmaPessoa = usuarioAtual && String(usuarioAtual.email).toLowerCase() === String(res.usuario.email).toLowerCase();
+  const eraReentrada = _sessaoExpiradaAviso && mesmaPessoa;
+  _sessaoExpiradaAviso = false;
+  fecharModal();
 
-      if (eraReentrada) {
-        // Volta para onde estava, sem recarregar a tela.
-        usuarioAtual = res.usuario;
-        document.getElementById('login-screen').classList.add('hidden');
-        document.getElementById('app').classList.remove('hidden');
-        iniciarMonitoramentoNovosItens();
-        _carregarChavesDaGestao();
-        if (typeof encCarregarEstado === 'function') encCarregarEstado();
-        await _concluirPendenciasAposLogin();
-        return;
-      }
-
-      // Outra pessoa entrou numa tela que era de outro usuário: limpa o que era dele —
-      // inclusive gravações pendentes, que jamais podem ir no nome de quem entrou agora.
-      _reenviarAposLogin = []; _refazerAposLogin = new Set();
-      if (usuarioAtual && !mesmaPessoa) {
-        processoAtual = null; textoIntegralAtual = ''; window.achadosAtuais = []; window.memoriaEvidencias = {};
-        window._historicoConsultas = [];
-        if (painelEvidenciasWin && !painelEvidenciasWin.closed) painelEvidenciasWin.close();
-      }
-
-      usuarioAtual = res.usuario;
-      _carregarChavesDaGestao();
-      if (typeof encCarregarEstado === 'function') encCarregarEstado();
-      document.getElementById('login-screen').classList.add('hidden');
-      document.getElementById('app').classList.remove('hidden');
-      document.getElementById('sidebar-nome').textContent = usuarioAtual.nome;
-      document.getElementById('sidebar-gerencia').textContent = usuarioAtual.gerencia;
-      document.getElementById('sidebar-email').textContent = usuarioAtual.email;
-      _mostrarBotaoGestao();
-      if (!_temApp('analista')) { showView('descontos'); return; }   // quem só tem Descontos entra direto neles
-      showView('dashboard', 'panorama');
-      iniciarMonitoramentoNovosItens();
-      carregarAlertasSidebar();
-      _verificarAvisoRelato();
-      if (!window._intervaloAlertas) window._intervaloAlertas = setInterval(carregarAlertasSidebar, 300000);
-    }
+  if (eraReentrada) {
+    // Volta para onde estava, sem recarregar a tela.
+    usuarioAtual = res.usuario;
+    document.getElementById('login-screen').classList.add('hidden');
+    document.getElementById('app').classList.remove('hidden');
+    iniciarMonitoramentoNovosItens();
+    _carregarChavesDaGestao();
+    if (typeof encCarregarEstado === 'function') encCarregarEstado();
+    await _concluirPendenciasAposLogin();
+    return;
   }
+
+  // Outra pessoa entrou numa tela que era de outro usuário: limpa o que era dele —
+  // inclusive gravações pendentes, que jamais podem ir no nome de quem entrou agora.
+  _reenviarAposLogin = []; _refazerAposLogin = new Set();
+  if (usuarioAtual && !mesmaPessoa) {
+    processoAtual = null; textoIntegralAtual = ''; window.achadosAtuais = []; window.memoriaEvidencias = {};
+    window._historicoConsultas = [];
+    if (painelEvidenciasWin && !painelEvidenciasWin.closed) painelEvidenciasWin.close();
+  }
+
+  usuarioAtual = res.usuario;
+  _carregarChavesDaGestao();
+  if (typeof encCarregarEstado === 'function') encCarregarEstado();
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  document.getElementById('sidebar-nome').textContent = usuarioAtual.nome;
+  document.getElementById('sidebar-gerencia').textContent = usuarioAtual.gerencia;
+  document.getElementById('sidebar-email').textContent = usuarioAtual.email;
+  _mostrarBotaoGestao();
+  if (!_temApp('analista')) { showView('descontos'); return; }   // quem só tem Descontos entra direto neles
+  showView('dashboard', 'panorama');
+  iniciarMonitoramentoNovosItens();
+  carregarAlertasSidebar();
+  _verificarAvisoRelato();
+  if (!window._intervaloAlertas) window._intervaloAlertas = setInterval(carregarAlertasSidebar, 300000);
 }
 
 // Depois de entrar de novo: reenvia o que era seguro reenviar e avisa, com clareza, o que
@@ -1110,7 +1106,7 @@ async function abrirRegistroConcluido(id) {
       <div style="font-size:0.75rem; color:var(--text-muted); margin-bottom:6px;">
         <i class="ti ti-clock"></i> ${new Date(a.data).toLocaleString('pt-BR')} — ${escHtml(a.tipo_checkpoint)} — ${achados.length} achado(s)
       </div>
-      ${achados.length ? achados.map(ac => `<div style="font-size:0.85rem; margin-bottom:4px;">• <strong>${escHtml(ac.tipo)}</strong>: ${escHtml(ac.descricao)}</div>`).join('') : '<div style="font-size:0.85rem; color:var(--text-muted);">Nenhum achado nesta checagem.</div>'}
+      ${achados.length ? achados.map(ac => `<div style="font-size:0.85rem; margin-bottom:4px;">• <strong>${escHtml(ac.tipo || ac.tag || 'Achado')}</strong>: ${escHtml(ac.descricao || [ac.titulo, ac.explicacao].filter(Boolean).join('. '))}</div>`).join('') : '<div style="font-size:0.85rem; color:var(--text-muted);">Nenhum achado nesta checagem.</div>'}
     </div>`;
   }).join('') : '<p class="text-muted">Nenhuma checagem registrada para este processo.</p>';
   const consultasHtml = consultas.length ? consultas.map(c => `

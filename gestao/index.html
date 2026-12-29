@@ -154,6 +154,7 @@ const NOMES_ACOES = {
   LEU_AVISO_RELATOS: 'Leu o aviso do mapa real', ADIOU_AVISO_RELATOS: 'Adiou o aviso do mapa real', REGISTROU_RELATO: 'Registrou um relato', ATUALIZOU_RELATO: 'Corrigiu um relato', EXCLUIU_RELATO: 'Excluiu um relato', GESTAO_VIU_ADESAO_RELATOS: 'Gestão: viu a adesão ao mapa real', GESTAO_VIU_LISTA_DE_RELATOS: 'Gestão: viu a lista de pessoas do mapa real', GESTAO_ABRIU_RELATOS_DE_PESSOA: 'Gestão: abriu as respostas de uma pessoa', CONFIRMOU_DADOS_RELATO: 'Confirmou nome e setor no mapa real',
   REABRIU_ACHADO: 'Reabriu achado incoerente', GUARDOU_PARECER: 'Guardou parecer da CTAI', REMOVEU_PARECER: 'Removeu parecer da CTAI', CRIOU_DESCONTO: 'Abriu processo de desconto', ATUALIZOU_DESCONTO: 'Atualizou processo de desconto',
   GESTAO_SALVOU_CHAVE_IA: 'Gestão: salvou chave de IA', GESTAO_APAGOU_CHAVE_IA: 'Gestão: apagou chave de IA', GESTAO_VIU_RELATOS_DA_PESSOA: 'Gestão: abriu as respostas de uma pessoa',
+  'APP: FINALIZOU SEM REVISAO CONFIRMADA': 'Finalizou sem passar o texto pela revisão', 'APP: FINALIZOU COM REVISAO CONFIRMADA': 'Finalizou com o texto revisado',
   ACAO_RECUSADA: 'Ação recusada', 'APP: ERRO_EXIBIDO': 'Erro mostrado ao usuário', 'APP: PEDIU_TEXTO': 'Pediu um texto (rascunho)', 'APP: RASCUNHO_PRONTO': 'Rascunho montado', GESTAO_VIU_PAINEL: 'Gestão: viu o painel', MARCOU_ACHADO_INCOERENTE: 'Marcou achado como incoerente', REABRIU_ACHADO: 'Reabriu achado', GESTAO_VIU_INCOERENCIAS: 'Gestão: viu os incoerentes', GESTAO_CADASTROU_CHAVE_IA: 'Gestão: cadastrou chave de IA', GESTAO_ALTEROU_CHAVE_IA: 'Gestão: alterou chave de IA', GESTAO_REMOVEU_CHAVE_IA: 'Gestão: removeu chave de IA', GESTAO_VIU_ESTATISTICAS: 'Gestão: viu estatísticas',
   GESTAO_VIU_TODOS_OS_ACHADOS: 'Gestão: viu todos os achados', GESTAO_VIU_REGISTRO_DE_ATIVIDADES: 'Gestão: viu o registro', GESTAO_VIU_DESEMPENHO_DA_LEITURA: 'Gestão: viu o desempenho da leitura',
   GESTAO_CRIOU_USUARIO: 'Gestão: criou usuário', GESTAO_ALTEROU_USUARIO: 'Gestão: alterou usuário',
@@ -583,7 +584,7 @@ async function telaLeitura() {
     ${[7, 30, 90, 365].map(d => `<option value="${d}" ${d === res.dias ? 'selected' : ''}>últimos ${d} dias</option>`).join('')}</select>`;
   if (!res.total_medicoes) {
     c.innerHTML = `<div class="bloco"><h2><i class="ti ti-stopwatch"></i> Leitura de documentos ${seletor}</h2>
-      <div class="vazio">Ainda não há medições nesse período. Elas passam a aparecer quando alguém importar ou conferir um processo no Analista v26.20 ou mais novo.</div></div>`;
+      <div class="vazio">Ainda não há medições nesse período. Elas passam a aparecer quando alguém importar ou conferir um processo no Analista.</div></div>`;
     return;
   }
   const et = res.por_etapa, total = Object.keys(et).reduce((s, k) => s + et[k].total_ms, 0) || 1;
