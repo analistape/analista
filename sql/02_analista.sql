@@ -276,9 +276,10 @@ do $$ declare f text; begin
     execute 'revoke execute on function public.'||f||' from public, anon'; execute 'grant execute on function public.'||f||' to authenticated'; end loop;
   foreach f in array array['t_processo()','t_processo_antes()','t_item_processo()','t_acompanhamento()','t_perfil()','t_parecer()','t_parecer_guardado()','t_desconto()'] loop execute 'revoke execute on function public.'||f||' from public, anon, authenticated'; end loop;
 end $$;
-revoke all on all tables in schema public from anon;
+revoke all on public.auditorias, public.acompanhamentos, public.consultas, public.achado_consultas, public.achados_incoerentes, public.medidas_leitura, public.processos_resumo from anon;
 grant select on public.processos_resumo to authenticated;
 
 -- Última atividade de cada pessoa, para o painel da Gestão (a segurança da tabela de registro continua valendo).
 create or replace view public.ultima_atividade with (security_invoker = true) as select usuario_id, max(criado_em) as quando from public.atividades group by usuario_id;
 grant select on public.ultima_atividade to authenticated;
+revoke all on public.ultima_atividade from anon;
